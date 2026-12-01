@@ -207,7 +207,7 @@ def _live_anthropic(api_key: str, model: str, prompt: str) -> tuple[str, int, in
 def _live_google(api_key: str, model: str, prompt: str) -> tuple[str, int, int]:
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{model}:generateContent?key={api_key}"
+        f"{model}:generateContent"
     )
     data = _http_json(
         url,
@@ -215,7 +215,9 @@ def _live_google(api_key: str, model: str, prompt: str) -> tuple[str, int, int]:
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0, "maxOutputTokens": 256},
         },
-        {"Content-Type": "application/json"},
+        # In a header, not the URL: _http_json puts the URL in its error text and
+        # generate_answer prints that text when a live call fails.
+        {"Content-Type": "application/json", "x-goog-api-key": api_key},
     )
     cands = data.get("candidates") or []
     text = ""
