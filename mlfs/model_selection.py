@@ -30,11 +30,18 @@ def cross_val_score(
     n_splits: int = 5,
     scoring: Callable[[np.ndarray, np.ndarray], float] | None = None,
 ) -> np.ndarray:
+    """Fit and score one model per fold on aligned feature and target samples."""
     from .metrics import accuracy
+
+    n_samples, n_targets = len(X), len(y)
+    if n_samples != n_targets:
+        raise ValueError(
+            f"X and y must have the same number of samples, got {n_samples} and {n_targets}"
+        )
 
     scoring = scoring or accuracy
     scores = []
-    for train_idx, test_idx in kfold_indices(len(X), n_splits=n_splits):
+    for train_idx, test_idx in kfold_indices(n_samples, n_splits=n_splits):
         model = model_factory()
         model.fit(X[train_idx], y[train_idx])
         pred = model.predict(X[test_idx])
