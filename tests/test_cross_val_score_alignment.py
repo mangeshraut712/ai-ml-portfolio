@@ -1,0 +1,38 @@
+"""Cross-validation must not score misaligned features and targets."""
+
+import numpy as np
+import pytest
+
+from mlfs.model_selection import cross_val_score
+
+
+class EchoFeatureClassifier:
+    def fit(self, X, y):
+        np.testing.assert_array_equal(X[:, 0], y)
+
+    def predict(self, X):
+        return X[:, 0]
+
+
+@pytest.mark.parametrize("n_targets", [5, 7])
+def test_cross_val_score_rejects_inconsistent_sample_counts(n_targets):
+    X = np.arange(6).reshape(-1, 1)
+    y = np.arange(n_targets)
+    created = []
+
+    def factory():
+        created.append(True)
+        return EchoFeatureClassifier()
+
+    with pytest.raises(ValueError, match=r"X and y must have the same number of samples"):
+        cross_val_score(factory, X, y, n_splits=3)
+    assert not created
+
+
+def test_cross_val_score_keeps_aligned_samples_across_folds():
+    y = np.arange(6)
+    X = y.reshape(-1, 1)
+    np.testing.assert_array_equal(
+        cross_val_score(EchoFeatureClassifier, X, y, n_splits=3),
+        np.ones(3),
+    )
