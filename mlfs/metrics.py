@@ -46,7 +46,9 @@ def roc_curve(y_true: np.ndarray, scores: np.ndarray) -> tuple[np.ndarray, np.nd
     negatives = int(np.sum(y == 0))
     if positives == 0 or negatives == 0:
         raise ValueError("roc_curve requires both classes in y_true")
-    order = np.argsort(-scores, kind="stable")
+    # Bitwise inversion reverses integral order without overflow or a float cast.
+    sort_key = ~scores if scores.dtype.kind in "biu" else -scores
+    order = np.argsort(sort_key, kind="stable")
     y = y[order]
     sorted_scores = scores[order]
     # One ROC point per distinct threshold, so tied scores form a diagonal
