@@ -115,7 +115,7 @@ make verify-vad-pass    # single acceptance gate → FULL_PASS / FAIL
 |---|---|
 | Accuracy | Exact clean F1 ≈ **0.95**; noisy F1 ≥ 0.75; soft F1 ≥ 0.78 |
 | Completeness | Every expected frame classified (e.g. **258/258** on sample_001) |
-| Latency | Steady p95 ≈ **19 ms**, RTF ≈ **0.002** |
+| Batch timing | Recorded whole-file p95 ≈ **19 ms** (excluding first file), RTF ≈ **0.002** |
 | Quality | Modular stages, hangover post-process, 9 pytest cases |
 | Defendability | [`INTERVIEW_DEFENSE.md`](./INTERVIEW_DEFENSE.md) + notebook + Streamlit |
 
@@ -171,7 +171,7 @@ Short checklist:
 
 * Why denoise *before* WebRTC (GMM is sensitive to stationary noise floors).
 * Why aggressiveness **2** beat **3** on this set (81% → ~95% on sample_001).
-* Steady-state p95 ~20 ms / RTF ~0.002 → leaves budget for STT p95 &lt; 800 ms.
+* Recorded whole-file p95 ~20 ms / RTF ~0.002. Measure the streaming VAD + STT path separately against an end-to-end target.
 * How you would stress-test STT behind this VAD (concurrency, WER under noise).
 * Latent-space decomposition (content vs speaker/style) for Bulbul-style TTS.
 
