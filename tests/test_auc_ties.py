@@ -24,3 +24,21 @@ def test_roc_curve_has_one_point_per_distinct_score() -> None:
     fpr, tpr = roc_curve(np.array([1, 0, 1, 0]), np.array([0.8, 0.8, 0.3, 0.3]))
     np.testing.assert_allclose(fpr, [0.0, 0.5, 1.0])
     np.testing.assert_allclose(tpr, [0.0, 0.5, 1.0])
+
+
+@pytest.mark.parametrize(
+    "scores",
+    (
+        np.array([0, 255], dtype=np.uint8),
+        np.array([0, 2**64 - 1], dtype=np.uint64),
+        np.array([-(2**63), 2**63 - 1], dtype=np.int64),
+        np.array([False, True]),
+    ),
+    ids=("uint8", "uint64", "int64-extremes", "boolean"),
+)
+def test_integral_scores_are_ranked_without_negation(scores: np.ndarray) -> None:
+    y = np.array([0, 1])
+    fpr, tpr = roc_curve(y, scores)
+    np.testing.assert_array_equal(fpr, [0.0, 0.0, 1.0])
+    np.testing.assert_array_equal(tpr, [0.0, 1.0, 1.0])
+    assert roc_auc_score(y, scores) == pytest.approx(1.0)
