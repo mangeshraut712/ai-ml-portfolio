@@ -166,10 +166,14 @@ def _live_openai_compatible(
             "Content-Type": "application/json",
         },
     )
-    choice = data["choices"][0]["message"]["content"].strip()
+    # content is null for refusals / tool calls and choices can be empty; a bare
+    # indexing error would drop the whole answer into the stub fallback
+    choices = data.get("choices") or []
+    message = (choices[0].get("message") or {}) if choices else {}
+    choice = (message.get("content") or "").strip()
     usage = data.get("usage") or {}
     return (
-        choice,
+        choice or "I don't know",
         int(usage.get("prompt_tokens") or _estimate_tokens(prompt)),
         int(usage.get("completion_tokens") or _estimate_tokens(choice)),
     )
