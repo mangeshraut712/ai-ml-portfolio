@@ -40,7 +40,7 @@ verify-vad-pass:
 	$(PY) labs/vad/challenge_pass.py
 
 lab-llm-eval:
-	$(PY) labs/llm-eval/src/run_lab.py
+	EVAL_LIVE=0 $(PY) labs/llm-eval/src/run_lab.py
 
 # Optional: real providers when keys are present. CI must use lab-llm-eval (stub).
 lab-llm-eval-live:
