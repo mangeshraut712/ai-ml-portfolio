@@ -1,0 +1,52 @@
+"""run_lab must hand a live model the configured model name and the RAG prompt."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1] / "src"
+sys.path.insert(0, str(ROOT))
+
+import run_lab
+from generate import GenerationResult
+
+
+def _capture_calls(monkeypatch, tmp_path):
+    calls = []
+
+    def fake_generate(**kwargs):
+        calls.append(kwargs)
+        return GenerationResult(
+            provider=kwargs["provider"],
+            model=kwargs["model"],
+            answer="I don't know",
+            prompt_tokens=1,
+            completion_tokens=1,
+            latency_ms=1.0,
+            mode="stub",
+        )
+
+    monkeypatch.setattr(run_lab, "generate_answer", fake_generate)
+    monkeypatch.setattr(run_lab, "REPORT_DIR", tmp_path)
+    assert run_lab.main() == 0
+    return calls
+
+
+def test_sarvam_runs_use_the_configured_model(monkeypatch, tmp_path):
+    calls = _capture_calls(monkeypatch, tmp_path)
+
+    sarvam_calls = [c for c in calls if c["provider"] == "sarvam"]
+    assert sarvam_calls
+    assert {c["model"] for c in sarvam_calls} == {"sarvam-m"}
+
+
+def test_adversarial_prompts_include_the_retrieved_context(monkeypatch, tmp_path):
+    calls = _capture_calls(monkeypatch, tmp_path)
+
+    adversarial = [c for c in calls if c.get("unanswerable")]
+    assert adversarial
+    for call in adversarial:
+        assert call["contexts"]
+        assert call["prompt"] != call["question"]
+        assert call["contexts"][0] in call["prompt"]
