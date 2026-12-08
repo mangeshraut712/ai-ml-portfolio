@@ -11,13 +11,13 @@
 **Home:** this README (GitHub). **Interactive UIs (local):** `make run-vad-ui` · `make run-llm-eval-ui`. No hosted Streamlit/Vercel app — clone and run.
 
 > **Proof (CI-verified)** — [CI](https://github.com/mangeshraut712/ai-ml-portfolio/actions/workflows/ci.yml) · Python **3.10–3.12** matrix green · `make verify-all` / `make verify-vad-pass` → **FULL_PASS**  
-> VAD: exact clean F1 **0.9538** · noisy **0.7739** · soft **0.8135** · p95 ~**19 ms** · sample_001 **258/258**  
+> VAD: [recorded speech detection results and measurement method](#2-vad-interview-challenge)<br>
 > LLM eval: [`DATA_CARD.md`](labs/llm-eval/DATA_CARD.md) · [`RESULTS.md`](labs/llm-eval/RESULTS.md) (stub baseline in CI; live optional)
 
 | Lab | Prove in 60s | Signal |
 |---|---|---|
 | **MLFS** (`mlfs/`) | `make test-mlfs && make demo` | Derive GD, trees, ROC, MLP backprop, attention |
-| **VAD** (`labs/vad/`) | `make verify-vad-pass` → **FULL_PASS** | Denoiser → WebRTC GMM → hangover; F1 ≈ 0.957 |
+| **VAD** (`labs/vad/`) | `make verify-vad-pass` → **FULL_PASS** | Denoiser → WebRTC GMM → hangover; clean and noisy F1 gates |
 | **LLM eval** (`labs/llm-eval/`) | `make lab-llm-eval` | Recall@k / MRR / nDCG, faithfulness, cost matrix |
 
 Sibling (kept separate on purpose): [`sarvam-ai-cookbook`](https://github.com/mangeshraut712/sarvam-ai-cookbook) — India-first Sarvam API demos + Next.js showcase (upstream fork).
@@ -120,8 +120,10 @@ Spectral-gate denoiser → WebRTC GMM (aggressiveness 2) → hangover. No extern
 | Exact clean mean F1 | **0.9538** |
 | Exact noisy mean F1 | **0.7739** |
 | Soft mean F1 | **0.8135** |
-| Steady p95 latency | **~19 ms** |
+| Steady p95 whole-file processing time | **~19 ms** (recorded; first file excluded) |
 | sample_001 frames | **258/258** |
+
+The pipeline classifies 30 ms frames. The acceptance script times each complete WAV file; it does not measure streaming or per-frame latency. See the [model card](labs/vad/MODEL_CARD.md#evaluation) for scope and limitations.
 
 ```bash
 make verify-vad-pass

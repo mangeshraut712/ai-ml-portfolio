@@ -31,7 +31,7 @@ make verify-vad-pass
 | Exact noisy mean F1 | **0.7739** ≥ 0.75 |
 | Soft (energy-ref) mean F1 | **0.8135** ≥ 0.78 |
 | Batch files | **50**/50 |
-| Steady p95 latency | **~19 ms** ≤ 100 ms |
+| Steady p95 whole-file processing time | **~19 ms** (recorded; first file excluded) ≤ 100 ms |
 | Steady mean RTF | **~0.002** ≤ 0.05 |
 | Frame completeness | **1.0** (all expected frames classified) |
 | sample_001 frames | **258/258** complete |

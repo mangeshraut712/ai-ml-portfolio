@@ -56,9 +56,9 @@ Great production choice; weaker interview choice if setup burns the clock
 
 | Metric | Observed (steady-state) | Interview framing |
 |---|---|---|
-| Mean latency / clip | ~17 ms | Far below interactive budgets |
-| p95 latency / clip | ~21 ms | Stable; not a tail risk for VAD alone |
-| Mean RTF | ~0.002 | Can run many streams on one CPU core |
+| Mean processing time / clip | ~17 ms | Batch measurement, not microphone-to-output latency |
+| p95 processing time / clip | ~21 ms | Tail of the measured WAV batch, after first-file warmup |
+| Mean RTF | ~0.002 | Processing time divided by audio duration; concurrency was not measured |
 | Cold-start first file | can be &gt;1 s | librosa/numba warmup — exclude from p95 story |
 
 ### Connecting to the STT discussion (Round 2)
@@ -66,11 +66,10 @@ Great production choice; weaker interview choice if setup burns the clock
 Interviewers often ask about **p95 &lt; 800 ms** for speech pipelines:
 
 ```text
-mic → VAD (~20 ms) → STT encode/decode (~500–700 ms) → post-NLP patch → response
+mic → streaming VAD → STT encode/decode → post-NLP patch → response
 ```
 
-VAD must stay cheap so Whisper / Indic STT owns the budget. Our RTF leaves
-&gt;95% of an 800 ms budget for the recognizer + network.
+The recorded RTF comes from whole-file processing. Measure streaming VAD, STT and network time together before claiming an end-to-end budget.
 
 ### How you would stress-test (high-level)
 
@@ -139,7 +138,7 @@ See checklist in section below — challenge status is **FULL_PASS**
 |---|---|
 | sample_001 frame coverage | **258/258** |
 | Exact clean mean F1 | **≈ 0.96** |
-| Steady p95 latency | **≈ 19 ms** |
+| Steady p95 whole-file processing time | **≈ 19 ms** (recorded; first file excluded) |
 | Steady RTF | **≈ 0.002** |
 
 ---
@@ -168,7 +167,7 @@ See checklist in section below — challenge status is **FULL_PASS**
 - [ ] ONNX Silero A/B + Prometheus metrics
 
 **Close with:** *"We fully pass the challenge gate: clean exact F1 ≈ 0.96,
-258/258 frames classified on sample_001, p95 latency ≈ 19 ms. Next production
+258/258 frames classified on sample_001, recorded whole-file p95 ≈ 19 ms. Next production
 step is human-labeled F1 on in-domain noise and an ONNX neural VAD A/B."*
 
 ---
@@ -178,6 +177,6 @@ step is human-labeled F1 on in-domain noise and an ONNX neural VAD A/B."*
 > I built a two-stage VAD: spectral gating to suppress stationary noise, then
 > WebRTC's GMM on 30 ms PCM frames — no external APIs. On the 50-file set,
 > aggressiveness 2 lifts sample_001 speech coverage from 81% to ~95%, with
-> steady-state p95 latency around 20 ms and RTF ~0.002, leaving budget for an
-> STT p95 under 800 ms. I'd next add labeled F1 and a neural VAD for babble.
+> a recorded whole-file p95 around 20 ms and RTF ~0.002. This is not a
+> streaming latency measurement. I'd next measure the streaming path and test a neural VAD for babble.
 > Happy to walk the STFT math or the latency budget on the whiteboard.

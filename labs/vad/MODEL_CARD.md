@@ -41,7 +41,7 @@ for local comparison only; it is **not** part of the gate.
 
 ## Evaluation
 
-Gate thresholds are fixed in `challenge_pass.py` (`GATES`). All rows are frame-level F1.
+Gate thresholds are fixed in `challenge_pass.py` (`GATES`). F1 rows are frame-level. Timing uses `VADPipeline.process_file` on each whole WAV file and excludes the first file in this batch. The 30 ms frame width is not a latency measurement.
 
 | Split | Measured | Gate | Status |
 | --- | ---: | ---: | --- |
@@ -49,8 +49,10 @@ Gate thresholds are fixed in `challenge_pass.py` (`GATES`). All rows are frame-l
 | Exact, clean — min per-file F1 | see gate report | ≥ 0.90 | pass |
 | Exact, noisy (5–15 dB SNR) — mean F1 | **0.7739** | ≥ 0.75 | pass, narrow margin |
 | Soft (energy reference) — mean F1 | **0.8135** | ≥ 0.78 | pass |
-| Steady-state p95 latency per 30 ms frame | **~19 ms** | < 30 ms (real time) | pass |
+| Steady-state p95 whole-file processing time | **~19 ms** (recorded) | ≤ 100 ms | pass |
 | `sample_001.wav` frames processed | **258/258** | complete | pass |
+
+On December 7, 2026, a fresh Linux x86-64 / Python 3.12 run on the 50 checked-in WAVs reproduced the three F1 values above and passed all 12 VAD tests. Whole-file p95 was **30.76 ms** (first file excluded), versus the earlier recorded ~19 ms. This is a machine-dependent batch measurement, not a streaming latency result.
 
 Baseline: the gate thresholds themselves are the acceptance bar the pipeline
 was built against (the interview task's "FULL_PASS"). A naive always-speech
