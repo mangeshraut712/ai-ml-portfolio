@@ -17,3 +17,17 @@ def test_kmeans_rejects_non_positive_cluster_count():
     X = np.array([[0.0, 0.0], [1.0, 1.0]])
     with pytest.raises(ValueError, match="positive integer"):
         KMeans(n_clusters=0, seed=0).fit(X)
+
+
+@pytest.mark.parametrize(("training_width", "query_width"), [(2, 1), (1, 2)])
+def test_kmeans_predict_rejects_broadcastable_feature_widths(training_width, query_width):
+    X = np.arange(4 * training_width, dtype=float).reshape(4, training_width)
+    model = KMeans(n_clusters=2, seed=0).fit(X)
+    with pytest.raises(ValueError, match="same number of features"):
+        model.predict(np.zeros((2, query_width)))
+
+
+@pytest.mark.parametrize("X", [np.array([0.0, 1.0]), np.empty((2, 0))])
+def test_kmeans_fit_requires_a_feature_matrix(X):
+    with pytest.raises(ValueError, match="2-D array with at least one feature"):
+        KMeans(n_clusters=2).fit(X)
