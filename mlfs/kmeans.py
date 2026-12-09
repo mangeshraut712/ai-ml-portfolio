@@ -14,6 +14,8 @@ class KMeans:
     def fit(self, X: np.ndarray) -> "KMeans":
         rng = np.random.default_rng(self.seed)
         X = np.asarray(X, dtype=float)
+        if X.ndim != 2 or X.shape[1] == 0:
+            raise ValueError("X must be a 2-D array with at least one feature")
         if self.n_clusters < 1:
             raise ValueError("n_clusters must be a positive integer")
         if self.n_clusters > len(X):
@@ -32,5 +34,9 @@ class KMeans:
 
     def predict(self, X: np.ndarray) -> np.ndarray:
         X = np.asarray(X, dtype=float)
+        if X.ndim != 2 or X.shape[1] != self.centroids_.shape[1]:
+            raise ValueError(
+                "X must be a 2-D array with the same number of features as the training data"
+            )
         dist = np.linalg.norm(X[:, None, :] - self.centroids_[None, :, :], axis=2)
         return np.argmin(dist, axis=1)
