@@ -12,14 +12,22 @@ class KNNClassifier:
         self.k = k
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "KNNClassifier":
-        self.X_ = np.asarray(X, dtype=float)
-        self.y_ = np.asarray(y).reshape(-1)
-        if len(self.X_) != len(self.y_):
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y).reshape(-1)
+        if X.ndim != 2:
+            raise ValueError("X must be a 2-dimensional array")
+        if len(X) != len(y):
             raise ValueError("X and y must contain the same number of rows")
+        self.X_ = X
+        self.y_ = y
         return self
 
     def predict(self, X: np.ndarray) -> np.ndarray:
         X = np.asarray(X, dtype=float)
+        if X.ndim != 2:
+            raise ValueError("X must be a 2-dimensional array")
+        if X.shape[1] != self.X_.shape[1]:
+            raise ValueError("X must have the same number of features as training data")
         k = min(self.k, len(self.X_))
         preds = []
         for x in X:
