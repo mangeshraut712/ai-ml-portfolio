@@ -41,6 +41,8 @@ def roc_curve(y_true: np.ndarray, scores: np.ndarray) -> tuple[np.ndarray, np.nd
         raise ValueError("y_true and scores must be non-empty")
     if y_true.shape != scores.shape:
         raise ValueError("y_true and scores must have the same length")
+    if not np.all(np.isin(y_true, (0, 1))):
+        raise ValueError("roc_curve requires binary labels 0 and 1")
     y = y_true.astype(int)
     positives = int(np.sum(y == 1))
     negatives = int(np.sum(y == 0))
