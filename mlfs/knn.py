@@ -23,6 +23,8 @@ class KNNClassifier:
         return self
 
     def predict(self, X: np.ndarray) -> np.ndarray:
+        if not hasattr(self, "X_"):
+            raise ValueError("Call fit before predict")
         X = np.asarray(X, dtype=float)
         if X.ndim != 2:
             raise ValueError("X must be a 2-dimensional array")

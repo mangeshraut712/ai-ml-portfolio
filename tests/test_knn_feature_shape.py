@@ -29,3 +29,8 @@ def test_knn_predicts_when_feature_shape_matches():
     np.testing.assert_array_equal(
         model.predict([[0, 0.25], [2, 1.75]]), ["first", "second"]
     )
+
+
+def test_predict_before_fit_reports_missing_training():
+    with pytest.raises(ValueError, match="fit"):
+        KNNClassifier(k=1).predict([[1.0]])
