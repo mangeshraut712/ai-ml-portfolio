@@ -33,6 +33,8 @@ class KMeans:
         return self
 
     def predict(self, X: np.ndarray) -> np.ndarray:
+        if not hasattr(self, "centroids_"):
+            raise ValueError("Call fit before predict")
         X = np.asarray(X, dtype=float)
         if X.ndim != 2 or X.shape[1] != self.centroids_.shape[1]:
             raise ValueError(

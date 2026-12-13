@@ -31,3 +31,8 @@ def test_kmeans_predict_rejects_broadcastable_feature_widths(training_width, que
 def test_kmeans_fit_requires_a_feature_matrix(X):
     with pytest.raises(ValueError, match="2-D array with at least one feature"):
         KMeans(n_clusters=2).fit(X)
+
+
+def test_predict_before_fit_reports_missing_training():
+    with pytest.raises(ValueError, match="fit"):
+        KMeans(n_clusters=1).predict([[1.0]])
