@@ -7,13 +7,14 @@ from typing import Iterable, Sequence
 
 
 def recall_at_k(relevant: Sequence[str], retrieved: Sequence[str], k: int) -> float:
+    """Fraction of distinct relevant IDs found in the first k ranking slots."""
     if k <= 0:
         raise ValueError(f"k must be a positive integer, got {k}")
-    if not relevant:
+    # Each document contributes once, but repeats still occupy ranking slots.
+    rel = set(relevant)
+    if not rel:
         return 0.0
-    top = set(retrieved[:k])
-    hits = sum(1 for r in relevant if r in top)
-    return hits / len(relevant)
+    return len(rel.intersection(retrieved[:k])) / len(rel)
 
 
 def mrr(relevant: Sequence[str], retrieved: Sequence[str]) -> float:
