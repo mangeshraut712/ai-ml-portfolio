@@ -1,7 +1,9 @@
 # LLM Eval Results
 
-**Date:** 2026-07-24  
-**Mode:** **STUB** (CI-safe) — no live provider keys present (`OPENAI_API_KEY` / `SARVAM_API_KEY` / `ANTHROPIC_API_KEY` unset).  
+**Date:** 2026-12-14
+
+**Mode:** **STUB** (CI-safe) — this rerun explicitly used `EVAL_LIVE=0`.
+
 **CI:** always runs stub (`EVAL_LIVE` unset). Live path is optional and local-only.
 
 Gold: 40 QA + 15 adversarial · corpus: 10 FAQ docs — see [`DATA_CARD.md`](DATA_CARD.md).
@@ -63,7 +65,7 @@ Provider-flavored offline stubs (differentiated styles; not live API scores).
 
 ## Live eval
 
-Not run on 2026-07-24 — no API keys in environment. To capture live metrics:
+Not run on 2026-12-14 — verification used offline stubs. To capture live metrics:
 
 ```bash
 EVAL_LIVE=1 OPENAI_API_KEY=… make lab-llm-eval-live
@@ -71,3 +73,11 @@ EVAL_LIVE=1 OPENAI_API_KEY=… make lab-llm-eval-live
 ```
 
 Missing keys fall back to stub so the harness does not crash; CI must never set `EVAL_LIVE`.
+
+## Abstention regression check
+
+The complete-phrase abstention fix passed the offline verification above.
+All existing rounded quality and cost values in these tables were reproduced;
+the generated JSON report was refreshed. Unsupported claims following an
+abstention prefix no longer receive the abstention exemption. These remain
+heuristic scores and provider-flavored stubs, with no live-model comparison claim.

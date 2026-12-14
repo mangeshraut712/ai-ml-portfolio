@@ -97,3 +97,11 @@ failures fall back to stubs so the lab stays runnable. CI must **not** set
 `EVAL_LIVE`.
 
 Gold size and labeling: [`DATA_CARD.md`](./DATA_CARD.md) (40 QA + 15 adversarial).
+
+
+The offline abstention heuristic recognizes complete `I don't know`,
+`I do not know`, `unknown` and `n/a` responses, allowing punctuation, quotes,
+Markdown wrappers and typographic apostrophes. An abstention prefix followed by
+another claim is scored as answer text rather than receiving an automatic
+faithfulness score of 1. This finite phrase heuristic is not a semantic detector
+of arbitrary refusals or hallucinations.

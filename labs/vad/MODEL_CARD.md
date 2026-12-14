@@ -91,3 +91,12 @@ make run-vad-ui           # Streamlit timeline for a single file
 Interview / portfolio demonstration of a low-latency, dependency-light VAD
 with an explicit acceptance gate. Not intended for production deployment
 without re-evaluation on the target acoustic conditions.
+
+## December 14 regression check
+
+On December 14, 2026, `EVAL_LIVE=0 make verify-all` passed all 49 MLFS tests,
+19 LLM-evaluation tests and the unchanged VAD FULL_PASS gate. The VAD clean,
+noisy and soft mean F1 values were 0.9538, 0.7739 and 0.8135; the
+machine-dependent steady whole-file p95 was 18.69 ms.
+The scoring change is confined to the LLM abstention heuristic; VAD thresholds,
+labels and engine configuration were unchanged. This timing is not streaming latency.

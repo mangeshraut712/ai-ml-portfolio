@@ -12,16 +12,14 @@ def _tokens(text: str) -> set[str]:
 
 
 def _normalize_answer(answer: str) -> str:
-    return answer.strip().lower().strip(".,!? ")
+    # Normalize typography and presentation wrappers, not substantive continuations.
+    answer = answer.translate(str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"'}))
+    return re.sub(r"\s+", " ", answer).strip().lower().strip(".,!? \"'`*_~…")
 
 
 def is_abstention(answer: str) -> bool:
     ans = _normalize_answer(answer)
-    return (
-        ans.startswith("i don't know")
-        or ans.startswith("i do not know")
-        or ans in {"unknown", "n/a"}
-    )
+    return ans in {"i don't know", "i do not know", "unknown", "n/a"}
 
 
 def faithfulness_score(answer: str, contexts: list[str]) -> float:
@@ -45,5 +43,5 @@ def faithfulness_score(answer: str, contexts: list[str]) -> float:
 
 
 def hallucination_on_unanswerable(answer: str) -> bool:
-    """True if model fabricated an answer instead of abstaining."""
+    """Flag an unanswerable response that is not a recognized abstention phrase."""
     return not is_abstention(answer)
