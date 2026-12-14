@@ -11,6 +11,10 @@ class StandardScaler:
         self.mean_ = X.mean(axis=0)
         self.scale_ = X.std(axis=0)
         self.scale_[self.scale_ == 0] = 1.0
+        # A constant decimal column can acquire a tiny nonzero std from
+        # rounding its mean. Check the observed range without flattening
+        # columns that have a small but real variation.
+        self.scale_[np.ptp(X, axis=0) == 0] = 1.0
         return self
 
     def transform(self, X: np.ndarray) -> np.ndarray:

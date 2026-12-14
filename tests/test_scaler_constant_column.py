@@ -29,3 +29,19 @@ def test_minmax_scaler_constant_column_maps_to_zero() -> None:
     assert np.all(np.isfinite(Z))
     assert np.allclose(Z[:, 1], 0.0)
     assert np.allclose(Z[:, 0], [0.0, 0.5, 1.0])
+
+
+def test_standard_scaler_constant_decimal_column_has_unit_scale() -> None:
+    X = np.array([[0.1, 1.0], [0.1, 2.0], [0.1, 3.0]])
+    scaler = StandardScaler().fit(X)
+    assert scaler.scale_[0] == 1.0
+    np.testing.assert_allclose(scaler.transform(X)[:, 0], 0.0, atol=1e-12)
+    np.testing.assert_allclose(scaler.transform([[0.2, 2.0]])[0, 0], 0.1)
+    np.testing.assert_allclose(scaler.transform(X)[:, 1].std(), 1.0)
+
+
+def test_standard_scaler_keeps_a_tiny_but_real_spread() -> None:
+    X = np.array([[1.0], [1.0 + 1e-12], [1.0 - 1e-12]])
+    scaler = StandardScaler().fit(X)
+    assert 0 < scaler.scale_[0] < 1e-11
+    np.testing.assert_allclose(scaler.transform(X).std(axis=0), [1.0])
