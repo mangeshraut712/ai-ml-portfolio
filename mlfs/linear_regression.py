@@ -26,8 +26,12 @@ class LinearRegression:
     def fit(self, X: np.ndarray, y: np.ndarray) -> "LinearRegression":
         Xb = self._add_intercept(np.asarray(X, dtype=float))
         y = np.asarray(y, dtype=float).reshape(-1)
-        self.w_ = np.zeros(Xb.shape[1])
         n = len(Xb)
+        if n == 0:
+            raise ValueError("Training requires at least one sample")
+        if y.size != n:
+            raise ValueError("X and y must have the same number of samples")
+        self.w_ = np.zeros(Xb.shape[1])
         for _ in range(self.n_iter):
             pred = Xb @ self.w_
             err = pred - y
