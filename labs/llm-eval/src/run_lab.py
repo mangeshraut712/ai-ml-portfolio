@@ -54,6 +54,8 @@ def main() -> int:
 
     gold = load_jsonl(GOLD_DIR / "qa.jsonl")
     adv = load_jsonl(GOLD_DIR / "adversarial.jsonl")
+    # Live runs call the real provider, so use its configured model, not a stub label
+    sarvam_model = models_cfg["providers"]["sarvam"]["default_model"]
     top_k = int(exp.get("top_k", 5))
     rerank_k = int(exp.get("rerank_k", 3))
 
@@ -101,7 +103,7 @@ def main() -> int:
             )
             gen = generate_answer(
                 provider="sarvam",
-                model="stub-sarvam",
+                model=sarvam_model,
                 prompt=prompt,
                 question=item["question"],
                 contexts=contexts,
@@ -120,11 +122,16 @@ def main() -> int:
     hallu = []
     for item in adv:
         hits = retriever.search(item["question"], top_k=top_k)
-        contexts = [h.text for h in hits[:rerank_k]]
+        reranked = reranker.rerank(item["question"], hits, top_k=rerank_k)
+        contexts = [h.text for h in reranked]
+        # Same RAG prompt as the gold run: a live model must see the retrieved context
+        prompt = exp["prompts"]["concise"].format(
+            context="\n\n".join(contexts), question=item["question"]
+        )
         gen = generate_answer(
             provider="sarvam",
-            model="stub-sarvam",
-            prompt=item["question"],
+            model=sarvam_model,
+            prompt=prompt,
             question=item["question"],
             contexts=contexts,
             unanswerable=True,
