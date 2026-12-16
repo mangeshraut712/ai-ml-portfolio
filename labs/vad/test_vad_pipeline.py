@@ -168,3 +168,20 @@ def test_missing_ground_truth_hint_points_at_real_script(tmp_path, monkeypatch, 
     assert evaluate_against_labels.main() == 1
     hint = capsys.readouterr().err.split("Run: python ", 1)[1].strip()
     assert (REPO_ROOT / hint).is_file(), hint
+
+
+def test_frame_timing_counts_complete_frames_only(tmp_path):
+    from frame_benchmark import benchmark
+
+    path = tmp_path / "clip.wav"
+    sf.write(path, np.zeros(961), 16000)
+    report = benchmark(path)
+    assert report["frames"] == 2 and report["trailing_samples"] == 1
+    assert 0 <= report["decision_p50_ms"] <= report["decision_p95_ms"]
+    assert benchmark(path, 10)["frames"] == 6
+    sf.write(path, np.zeros(479), 16000)
+    with pytest.raises(ValueError, match="shorter"):
+        benchmark(path)
+    sf.write(path, np.zeros((960, 2)), 16000)
+    with pytest.raises(ValueError, match="mono"):
+        benchmark(path)

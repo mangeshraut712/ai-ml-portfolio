@@ -105,3 +105,11 @@ Markdown wrappers and typographic apostrophes. An abstention prefix followed by
 another claim is scored as answer text rather than receiving an automatic
 faithfulness score of 1. This finite phrase heuristic is not a semantic detector
 of arbitrary refusals or hallucinations.
+
+### Compare retrieval at equal cutoffs
+
+From the repository root run `.venv/bin/python -m streamlit run labs/llm-eval/ui/streamlit_app.py`.
+Choose one to five results per question. The comparison recomputes the rankings
+from local FAQ data, independently of the saved report. Both methods use the
+same five candidates and the same cutoff for recall, reciprocal rank and nDCG.
+Clear the filter to inspect every question. No model requests are made.

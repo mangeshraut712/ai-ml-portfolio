@@ -178,3 +178,11 @@ Short checklist:
 ## License
 
 Same as the parent cookbook repository.
+
+## Raw frame timing
+
+From the repository root run `.venv/bin/python labs/vad/frame_benchmark.py sample_data/sample_audio/sample_001.wav --frame-ms 30`.
+Compare 10, 20 and 30 ms using the same recording. The report counts complete
+frames, discarded tail samples and decisions exceeding one frame budget.
+The median and p95 cover WebRTC classification only. Capture buffering,
+file reads, denoising and hangover smoothing are excluded.
