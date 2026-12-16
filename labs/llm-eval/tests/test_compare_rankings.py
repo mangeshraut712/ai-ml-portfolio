@@ -23,3 +23,16 @@ def test_fusion_only_reorders_the_shared_pool():
         assert sorted(full["TF-IDF"]) == sorted(full["Fusion"])
         for key in ("TF-IDF", "Fusion"):
             assert short[key] == full[key][:3]
+
+
+def test_tied_recall_has_no_direction_indicator():
+    from streamlit.testing.v1 import AppTest
+    app = AppTest.from_file(
+        str(Path(__file__).resolve().parents[1] / "ui" / "streamlit_app.py"),
+        default_timeout=30,
+    ).run()
+    assert not app.exception
+    app.slider[0].set_value(5).run()
+    assert not app.exception
+    card = next(metric for metric in app.metric if metric.label == "Fusion Recall@5")
+    assert not card.delta

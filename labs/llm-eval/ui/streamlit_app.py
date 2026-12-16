@@ -9,7 +9,9 @@ from pathlib import Path
 
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+src = str(Path(__file__).resolve().parents[1] / "src")
+if src not in sys.path:
+    sys.path.insert(0, src)
 from compare_rankings import compare
 
 REPORT = Path(__file__).resolve().parents[1] / "reports" / "latest_report.json"
@@ -37,7 +39,10 @@ if rows:
     for column, metric in zip(st.columns(3), ("Recall", "MRR", "nDCG")):
         baseline = mean(row["baseline"][metric] for row in rows)
         fusion = mean(row["reranked"][metric] for row in rows)
-        column.metric(f"Fusion {metric}@{k}", f"{fusion:.3f}", f"{fusion - baseline:+.3f} vs TF-IDF")
+        difference = round(fusion - baseline, 3)
+        delta = f"{difference:+.3f} vs TF-IDF" if difference else None
+        column.metric(f"Fusion {metric}@{k}", f"{fusion:.3f}", delta)
+        column.caption(f"TF-IDF {baseline:.3f}")
 
     changed_only = st.checkbox("Show only questions with a score change", value=True)
     details = [{
@@ -47,7 +52,7 @@ if rows:
     } for row in rows if not changed_only or row["baseline"] != row["reranked"]]
     st.caption(f"Showing {len(details)} of {len(rows)} questions. Positive changes favor fusion.")
     if details:
-        st.dataframe(details, hide_index=True, use_container_width=True)
+        st.dataframe(details, hide_index=True)
 else:
     st.warning("No questions available for comparison.")
 
@@ -55,4 +60,4 @@ st.subheader("Prompt A/B")
 st.json(report["prompt_ab"])
 
 st.subheader("Model comparison")
-st.dataframe(report["model_comparison"], use_container_width=True)
+st.dataframe(report["model_comparison"])
