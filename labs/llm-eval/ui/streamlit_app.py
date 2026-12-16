@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import json
+import sys
+from statistics import mean
 from pathlib import Path
 
 import streamlit as st
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from compare_rankings import compare
 
 REPORT = Path(__file__).resolve().parents[1] / "reports" / "latest_report.json"
 
@@ -19,10 +24,32 @@ if not REPORT.exists():
 
 report = json.loads(REPORT.read_text())
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Recall@k", f"{report['retrieval']['recall_at_k']:.3f}")
-c2.metric("MRR", f"{report['retrieval']['mrr']:.3f}")
-c3.metric("Rerank MRR", f"{report['rerank']['mrr']:.3f}")
+c1.metric(f"Recall@{report['retrieval']['k']}", f"{report['retrieval']['recall_at_k']:.3f}")
+c2.metric(f"MRR@{report['retrieval']['k']}", f"{report['retrieval']['mrr']:.3f}")
+c3.metric(f"Rerank MRR@{report['rerank']['k']}", f"{report['rerank']['mrr']:.3f}")
 c4.metric("Hallucination rate", f"{report['hallucination_rate_adversarial']:.3f}")
+
+st.subheader("Does reranking help?")
+st.caption("Offline comparison on the checked-in FAQ questions. Both methods start with the same five TF-IDF candidates.")
+k = st.slider("Results scored per question", 1, 5, 3)
+rows = compare(k)
+if rows:
+    for column, metric in zip(st.columns(3), ("Recall", "MRR", "nDCG")):
+        baseline = mean(row["baseline"][metric] for row in rows)
+        fusion = mean(row["reranked"][metric] for row in rows)
+        column.metric(f"Fusion {metric}@{k}", f"{fusion:.3f}", f"{fusion - baseline:+.3f} vs TF-IDF")
+
+    changed_only = st.checkbox("Show only questions with a score change", value=True)
+    details = [{
+        "Question": row["question"], "Relevant IDs": ", ".join(row["relevant"]),
+        "TF-IDF": ", ".join(row["TF-IDF"]), "Fusion": ", ".join(row["Fusion"]),
+        "Δ nDCG": round(row["reranked"]["nDCG"] - row["baseline"]["nDCG"], 4),
+    } for row in rows if not changed_only or row["baseline"] != row["reranked"]]
+    st.caption(f"Showing {len(details)} of {len(rows)} questions. Positive changes favor fusion.")
+    if details:
+        st.dataframe(details, hide_index=True, use_container_width=True)
+else:
+    st.warning("No questions available for comparison.")
 
 st.subheader("Prompt A/B")
 st.json(report["prompt_ab"])
