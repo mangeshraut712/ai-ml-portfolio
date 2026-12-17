@@ -8,7 +8,7 @@
 
 **One clone → three hiring signals:** NumPy ML from scratch, speech VAD with labeled F1 gates, and offline LLM/RAG evaluation.
 
-**Home:** this README (GitHub). **Interactive UIs (local):** `make run-vad-ui` · `make run-llm-eval-ui`. No hosted Streamlit/Vercel app — clone and run.
+[Open ML Field Notes](https://mangeshraut712.github.io/ai-ml-portfolio/). **Interactive UIs (local):** `make run-vad-ui` · `make run-llm-eval-ui`. No hosted Streamlit/Vercel app — clone and run.
 
 > **Proof (CI-verified)** — [CI](https://github.com/mangeshraut712/ai-ml-portfolio/actions/workflows/ci.yml) · Python **3.10–3.12** matrix green · `make verify-all` / `make verify-vad-pass` → **FULL_PASS**  
 > VAD: [recorded speech detection results and measurement method](#2-vad-interview-challenge)<br>

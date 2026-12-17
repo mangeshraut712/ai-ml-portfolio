@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ML Field Notes · Mangesh Raut</title>
+    <link rel="stylesheet" href="./site.css" />
+    <script defer src="./site.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>∿ &nbsp; ML FIELD NOTES</b>
+        <a href="https://github.com/mangeshraut712/ai-ml-portfolio"
+          >Mangesh Raut ↗</a
+        >
+      </header>
+      <section>
+        <aside>
+          <small>01 / 03 &nbsp; NUMPY</small>
+          <h1>Where do the classes split?</h1>
+          <p>
+            Move the decision boundary. Each point is a synthetic observation. A
+            ring marks a mistake.
+          </p>
+          <label class="row" for="cut"
+            >Threshold <output id="value"></output></label
+          ><input id="cut" type="range" min="0" max="100" value="55" />
+          <div class="row">
+            <strong id="score" aria-live="polite"></strong
+            ><button id="reset">Reset ↺</button>
+          </div>
+        </aside>
+        <figure>
+          <svg
+            viewBox="0 0 560 380"
+            role="img"
+            aria-label="Two sets of synthetic scores with a movable vertical decision boundary"
+          >
+            <defs>
+              <pattern
+                id="grid"
+                width="50"
+                height="40"
+                patternUnits="userSpaceOnUse"
+              >
+                <path d="M50 0H0V40" fill="none" stroke="#d2d8f2" />
+              </pattern>
+            </defs>
+            <rect width="560" height="380" fill="url(#grid)" />
+            <g id="plot"></g>
+          </svg>
+          <figcaption class="row">
+            <span>● Class A</span><span>▲ Class B</span><span>◎ Error</span>
+          </figcaption>
+        </figure>
+      </section>
+      <article>
+        <small>02 / 03 &nbsp; SPEECH</small>
+        <h2>When does speech start?</h2>
+        <p>
+          WebRTC voice detection scored 0.9538 mean F1 on clean audio and 0.7739
+          on noisy audio with exact boundaries.
+        </p>
+        <a
+          href="https://github.com/mangeshraut712/ai-ml-portfolio/blob/main/labs/vad/MODEL_CARD.md"
+          >Read the model card ↗</a
+        >
+      </article>
+      <article>
+        <small>03 / 03 &nbsp; RETRIEVAL</small>
+        <h2>Did the right passage surface?</h2>
+        <p>
+          The offline baseline reached 1.000 recall at five and 0.981 mean
+          reciprocal rank on the project dataset. Model calls were stubbed.
+        </p>
+        <a
+          href="https://github.com/mangeshraut712/ai-ml-portfolio/blob/main/labs/llm-eval/RESULTS.md"
+          >Inspect the baseline ↗</a
+        >
+      </article>
+      <footer>
+        Illustrative classifier above · Recorded lab results below the plot<a
+          href="https://github.com/mangeshraut712/ai-ml-portfolio/tree/main/mlfs"
+          >NumPy source ↗</a
+        >
+      </footer>
+    </main>
+  </body>
+</html>
