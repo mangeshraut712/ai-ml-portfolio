@@ -1,4 +1,4 @@
-# AI/ML Portfolio
+# ML Field Notes
 
 [![CI](https://github.com/mangeshraut712/ai-ml-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/mangeshraut712/ai-ml-portfolio/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://www.python.org/downloads/)
@@ -6,9 +6,11 @@
 [![Streamlit](https://img.shields.io/badge/Streamlit-local%20demos-FF4B4B)](https://streamlit.io/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**One clone → three hiring signals:** NumPy ML from scratch, speech VAD with labeled F1 gates, and offline LLM/RAG evaluation.
+[Try the classifier](https://mangeshraut712.github.io/ai-ml-portfolio/)
 
-[Open ML Field Notes](https://mangeshraut712.github.io/ai-ml-portfolio/). **Interactive UIs (local):** `make run-vad-ui` · `make run-llm-eval-ui`. No hosted Streamlit/Vercel app — clone and run.
+Implement models in NumPy, measure speech detection against labeled audio and evaluate retrieval with offline examples.
+
+**Interactive UIs (local):** `make run-vad-ui` · `make run-llm-eval-ui`. No hosted Streamlit/Vercel app — clone and run.
 
 > **Proof (CI-verified)** — [CI](https://github.com/mangeshraut712/ai-ml-portfolio/actions/workflows/ci.yml) · Python **3.10–3.12** matrix green · `make verify-all` / `make verify-vad-pass` → **FULL_PASS**  
 > VAD: [recorded speech detection results and measurement method](#2-vad-interview-challenge)<br>
@@ -23,6 +25,10 @@
 Sibling (kept separate on purpose): [`sarvam-ai-cookbook`](https://github.com/mangeshraut712/sarvam-ai-cookbook) — India-first Sarvam API demos + Next.js showcase (upstream fork).
 
 ---
+
+Move the classifier threshold in the browser, then compare the measured speech and retrieval results. The plot uses synthetic observations.
+
+[NumPy models](mlfs) · [Speech model card](labs/vad/MODEL_CARD.md) · [Retrieval results](labs/llm-eval/RESULTS.md)
 
 ## Gallery
 
