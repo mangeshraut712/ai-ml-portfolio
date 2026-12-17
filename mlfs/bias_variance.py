@@ -25,7 +25,8 @@ def bias_variance_curve(
     degrees: list[int] | None = None, seed: int = 0
 ) -> list[dict]:
     """Train/test MSE vs polynomial degree (classic U-shape intuition)."""
-    degrees = degrees or [1, 2, 3, 5, 8, 12]
+    if degrees is None:
+        degrees = [1, 2, 3, 5, 8, 12]
     X, y = make_toy_regression(seed=seed)
     rng = np.random.default_rng(seed)
     idx = rng.permutation(len(X))
