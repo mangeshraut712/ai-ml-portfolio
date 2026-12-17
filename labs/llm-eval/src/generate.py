@@ -204,7 +204,8 @@ def _live_anthropic(api_key: str, model: str, prompt: str) -> tuple[str, int, in
     text = "".join(p.get("text", "") for p in parts if p.get("type") == "text").strip()
     usage = data.get("usage") or {}
     return (
-        text,
+        # No text block (refusal, tool use only): abstain like the other providers.
+        text or "I don't know",
         int(usage.get("input_tokens") or _estimate_tokens(prompt)),
         int(usage.get("output_tokens") or _estimate_tokens(text)),
     )
