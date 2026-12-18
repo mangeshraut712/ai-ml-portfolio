@@ -178,3 +178,5 @@ On December 14, 2026, `EVAL_LIVE=0 make verify-all` passed all 49 MLFS tests,
 19 LLM-evaluation tests and the unchanged VAD FULL_PASS gate. The VAD clean,
 noisy and soft mean F1 values were 0.9538, 0.7739 and 0.8135; the
 machine-dependent steady whole-file p95 was 18.69 ms.
+
+[Repository guide](REPOSITORY_GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)

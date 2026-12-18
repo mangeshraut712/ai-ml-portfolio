@@ -40,3 +40,7 @@ make lab-llm-eval-test    # eval harness smoke tests
 make run-vad-ui           # Streamlit VAD timeline
 make gallery              # refresh README screenshots
 ```
+
+## Repository documentation
+
+See [REPOSITORY_GUIDE.md](REPOSITORY_GUIDE.md) for the documentation map and shared maintenance rules. Keep the project-specific instructions above in force.
