@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import shutil
 import sys
 from pathlib import Path
+
+import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(ROOT))
@@ -50,3 +54,43 @@ def test_adversarial_prompts_include_the_retrieved_context(monkeypatch, tmp_path
         assert call["contexts"]
         assert call["prompt"] != call["question"]
         assert call["contexts"][0] in call["prompt"]
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        "",
+        "{}",
+        "providers: null",
+        "providers: {sarvam: null}",
+        "providers: {sarvam: not-a-mapping}",
+        "providers: {sarvam: {}}",
+        "providers: {sarvam: {default_model: 42}}",
+        "providers: {sarvam: {default_model: ' '}}",
+    ],
+)
+def test_sarvam_model_reports_invalid_config(config, monkeypatch, tmp_path):
+    configs = shutil.copytree(run_lab.CONFIG_DIR, tmp_path / "configs")
+    (configs / "models.yaml").write_text(config, encoding="utf-8")
+    monkeypatch.setattr(run_lab, "CONFIG_DIR", configs)
+    monkeypatch.setattr(run_lab, "REPORT_DIR", tmp_path)
+    monkeypatch.setattr(
+        run_lab, "generate_answer", lambda **kwargs: pytest.fail("unexpected provider call")
+    )
+
+    monkeypatch.setattr(
+        run_lab, "load_corpus", lambda path: pytest.fail("unexpected corpus load")
+    )
+    with pytest.raises(ValueError, match=r"models\.yaml.*providers\.sarvam\.default_model"):
+        run_lab.main()
+
+
+def test_sarvam_trims_the_model_name_before_generation(monkeypatch, tmp_path):
+    configs = shutil.copytree(run_lab.CONFIG_DIR, tmp_path / "configs")
+    models = configs / "models.yaml"
+    config = yaml.safe_load(models.read_text(encoding="utf-8"))
+    config["providers"]["sarvam"]["default_model"] = "  custom-model  "
+    models.write_text(yaml.safe_dump(config), encoding="utf-8")
+    monkeypatch.setattr(run_lab, "CONFIG_DIR", configs)
+    calls = _capture_calls(monkeypatch, tmp_path)
+    assert {c["model"] for c in calls if c["provider"] == "sarvam"} == {"custom-model"}
