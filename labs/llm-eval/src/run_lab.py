@@ -48,25 +48,28 @@ def _sarvam_model(config: object) -> str:
         if not isinstance(config, dict) or key not in config:
             raise ValueError(message)
         config = config[key]
-    if not isinstance(config, str) or not config.strip():
+    model = config.strip() if isinstance(config, str) else ""
+    if not model:
         raise ValueError(message)
-    return config
+    return model
 
 
 def main() -> int:
+    models_cfg = yaml.safe_load((CONFIG_DIR / "models.yaml").read_text())
+    sarvam_model = _sarvam_model(models_cfg)
+    # Comparison calls and reports also read the provider metadata.
+    models_cfg["providers"]["sarvam"]["default_model"] = sarvam_model
+
     corpus_path = CORPUS_DIR / "indic_ai_faq.md"
     docs = load_corpus(corpus_path)
     retriever = TfidfRetriever(docs)
     reranker = BM25Reranker(docs)
 
-    models_cfg = yaml.safe_load((CONFIG_DIR / "models.yaml").read_text())
     pricing = yaml.safe_load((CONFIG_DIR / "pricing.yaml").read_text())
     exp = yaml.safe_load((CONFIG_DIR / "experiments" / "baseline_rag.yaml").read_text())
 
     gold = load_jsonl(GOLD_DIR / "qa.jsonl")
     adv = load_jsonl(GOLD_DIR / "adversarial.jsonl")
-    # Live runs call the real provider, so use its configured model, not a stub label
-    sarvam_model = _sarvam_model(models_cfg)
     top_k = int(exp.get("top_k", 5))
     rerank_k = int(exp.get("rerank_k", 3))
 
