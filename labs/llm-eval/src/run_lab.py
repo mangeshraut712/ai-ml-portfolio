@@ -42,6 +42,17 @@ def load_jsonl(path: Path) -> list[dict]:
     return rows
 
 
+def _sarvam_model(config: object) -> str:
+    message = "models.yaml requires a nonempty providers.sarvam.default_model string"
+    for key in ("providers", "sarvam", "default_model"):
+        if not isinstance(config, dict) or key not in config:
+            raise ValueError(message)
+        config = config[key]
+    if not isinstance(config, str) or not config.strip():
+        raise ValueError(message)
+    return config
+
+
 def main() -> int:
     corpus_path = CORPUS_DIR / "indic_ai_faq.md"
     docs = load_corpus(corpus_path)
@@ -55,7 +66,7 @@ def main() -> int:
     gold = load_jsonl(GOLD_DIR / "qa.jsonl")
     adv = load_jsonl(GOLD_DIR / "adversarial.jsonl")
     # Live runs call the real provider, so use its configured model, not a stub label
-    sarvam_model = models_cfg["providers"]["sarvam"]["default_model"]
+    sarvam_model = _sarvam_model(models_cfg)
     top_k = int(exp.get("top_k", 5))
     rerank_k = int(exp.get("rerank_k", 3))
 
