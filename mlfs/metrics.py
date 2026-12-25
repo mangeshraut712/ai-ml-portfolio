@@ -34,7 +34,7 @@ def precision_recall_f1(y_true: np.ndarray, y_pred: np.ndarray) -> tuple[float, 
 
 
 def roc_curve(y_true: np.ndarray, scores: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return FPR, TPR arrays for descending thresholds."""
+    """Return FPR, TPR arrays for descending finite score thresholds."""
     y_true = np.asarray(y_true).reshape(-1)
     scores = np.asarray(scores).reshape(-1)
     if y_true.size == 0 or scores.size == 0:
@@ -48,6 +48,8 @@ def roc_curve(y_true: np.ndarray, scores: np.ndarray) -> tuple[np.ndarray, np.nd
     negatives = int(np.sum(y == 0))
     if positives == 0 or negatives == 0:
         raise ValueError("roc_curve requires both classes in y_true")
+    if not np.all(np.isfinite(scores)):
+        raise ValueError("scores must be finite")
     # Bitwise inversion reverses integral order without overflow or a float cast.
     sort_key = ~scores if scores.dtype.kind in "biu" else -scores
     order = np.argsort(sort_key, kind="stable")

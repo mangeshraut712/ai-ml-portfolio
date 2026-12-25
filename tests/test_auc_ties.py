@@ -42,3 +42,12 @@ def test_integral_scores_are_ranked_without_negation(scores: np.ndarray) -> None
     np.testing.assert_array_equal(fpr, [0.0, 0.0, 1.0])
     np.testing.assert_array_equal(tpr, [0.0, 1.0, 1.0])
     assert roc_auc_score(y, scores) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("invalid_score", (np.nan, np.inf, -np.inf), ids=("nan", "posinf", "neginf"))
+@pytest.mark.parametrize("metric", (roc_curve, roc_auc_score))
+def test_roc_rejects_nonfinite_scores(metric, invalid_score: float) -> None:
+    y = np.array([0, 1])
+    scores = np.array([0.1, invalid_score])
+    with pytest.raises(ValueError, match="scores must be finite"):
+        metric(y, scores)
