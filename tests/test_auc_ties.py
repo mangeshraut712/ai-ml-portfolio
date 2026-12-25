@@ -86,3 +86,38 @@ def test_roc_preserves_exact_finite_object_scores(scores: np.ndarray) -> None:
 def test_roc_rejects_nonfinite_object_scores(metric, invalid_score) -> None:
     with pytest.raises(ValueError, match="scores must be finite"):
         metric(np.array([0, 1]), np.array([0.1, invalid_score], dtype=object))
+
+@pytest.mark.parametrize(
+    "scores",
+    [
+        [np.uint64(0), np.uint64(2**64 - 1)],
+        [np.int64(-(2**63)), np.int64(0)],
+        [np.uint64(2**63), np.uint64(2**63 + 1)],
+        [np.int64(2**63 - 1), np.uint64(2**63)],
+        [np.bool_(False), np.bool_(True)],
+        [Decimal("0.1"), 0.8],
+        [Decimal("0.1"), Fraction(4, 5)],
+        [np.longdouble("0.1"), Decimal("0.8")],
+        [Decimal("1.00000000000000000000000000001"),
+         Decimal("1.00000000000000000000000000002")],
+    ],
+    ids=("object-uint64", "object-int64-min", "adjacent-uint64", "mixed-int64-uint64", "object-bool",
+         "decimal-float", "decimal-fraction", "longdouble-decimal", "decimal-precision"),
+)
+def test_roc_ranks_mixed_object_scores_without_loss(scores) -> None:
+    scores = np.array(scores, dtype=object)
+    y = np.array([0, 1])
+    fpr, tpr = roc_curve(y, scores)
+    np.testing.assert_array_equal(fpr, [0.0, 0.0, 1.0])
+    np.testing.assert_array_equal(tpr, [0.0, 1.0, 1.0])
+    assert roc_auc_score(y, scores) == pytest.approx(1.0)
+    assert roc_auc_score(y, scores[::-1]) == pytest.approx(0.0)
+
+
+def test_roc_mixed_exact_ties_form_one_threshold() -> None:
+    scores = np.array([Decimal("0.5"), np.float32(0.5), Fraction(1, 4), 0.25], dtype=object)
+    y = np.array([1, 0, 1, 0])
+    fpr, tpr = roc_curve(y, scores)
+    np.testing.assert_array_equal(fpr, [0.0, 0.5, 1.0])
+    np.testing.assert_array_equal(tpr, [0.0, 0.5, 1.0])
+    assert roc_auc_score(y, scores) == pytest.approx(0.5)
