@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+from numbers import Rational
+
 import numpy as np
 
 
@@ -48,7 +51,16 @@ def roc_curve(y_true: np.ndarray, scores: np.ndarray) -> tuple[np.ndarray, np.nd
     negatives = int(np.sum(y == 0))
     if positives == 0 or negatives == 0:
         raise ValueError("roc_curve requires both classes in y_true")
-    if not np.all(np.isfinite(scores)):
+    if scores.dtype.kind == "O":
+        # Preserve exact Python numeric objects, including arbitrarily large rationals.
+        finite = all(
+            isinstance(score, Rational)
+            or (score.is_finite() if isinstance(score, Decimal) else np.isfinite(score))
+            for score in scores
+        )
+    else:
+        finite = np.all(np.isfinite(scores))
+    if not finite:
         raise ValueError("scores must be finite")
     # Bitwise inversion reverses integral order without overflow or a float cast.
     sort_key = ~scores if scores.dtype.kind in "biu" else -scores
