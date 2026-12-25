@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+from fractions import Fraction
+from numbers import Rational
+
 import numpy as np
 
 
@@ -34,7 +38,7 @@ def precision_recall_f1(y_true: np.ndarray, y_pred: np.ndarray) -> tuple[float, 
 
 
 def roc_curve(y_true: np.ndarray, scores: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return FPR, TPR arrays for descending thresholds."""
+    """Return FPR, TPR arrays for descending finite score thresholds."""
     y_true = np.asarray(y_true).reshape(-1)
     scores = np.asarray(scores).reshape(-1)
     if y_true.size == 0 or scores.size == 0:
@@ -48,14 +52,44 @@ def roc_curve(y_true: np.ndarray, scores: np.ndarray) -> tuple[np.ndarray, np.nd
     negatives = int(np.sum(y == 0))
     if positives == 0 or negatives == 0:
         raise ValueError("roc_curve requires both classes in y_true")
-    # Bitwise inversion reverses integral order without overflow or a float cast.
-    sort_key = ~scores if scores.dtype.kind in "biu" else -scores
-    order = np.argsort(sort_key, kind="stable")
+    if scores.dtype.kind == "O":
+        # Normalize NumPy scalar comparisons and preserve exact score values.
+        keys = []
+        for score in scores:
+            if isinstance(score, (np.integer, np.bool_)):
+                key = int(score)
+            elif isinstance(score, Rational):
+                key = Fraction(int(score.numerator), int(score.denominator))
+            elif isinstance(score, Decimal):
+                if not score.is_finite():
+                    raise ValueError("scores must be finite")
+                key = score
+            else:
+                if not np.isfinite(score):
+                    raise ValueError("scores must be finite")
+                key = (
+                    Fraction(*score.as_integer_ratio())
+                    if isinstance(score, (float, np.floating))
+                    else score
+                )
+            keys.append(key)
+        # Negation can overflow fixed-width scalars or round Decimals.
+        order = sorted(range(scores.size), key=keys.__getitem__, reverse=True)
+        sorted_keys = [keys[i] for i in order]
+        distinct = np.flatnonzero([
+            left != right for left, right in zip(sorted_keys, sorted_keys[1:])
+        ])
+    else:
+        if not np.all(np.isfinite(scores)):
+            raise ValueError("scores must be finite")
+        # Bitwise inversion reverses integral order without overflow or a float cast.
+        sort_key = ~scores if scores.dtype.kind in "biu" else -scores
+        order = np.argsort(sort_key, kind="stable")
+        distinct = np.flatnonzero(np.diff(scores[order]))
     y = y[order]
-    sorted_scores = scores[order]
-    # One ROC point per distinct threshold, so tied scores form a diagonal
-    # segment (worth 0.5) instead of depending on input order.
-    last_of_each_score = np.r_[np.flatnonzero(np.diff(sorted_scores)), y.size - 1]
+    # One ROC point per distinct threshold; compare object keys rather than
+    # subtracting incompatible numeric types.
+    last_of_each_score = np.r_[distinct, y.size - 1]
     tps = np.cumsum(y == 1)[last_of_each_score]
     fps = np.cumsum(y == 0)[last_of_each_score]
     tpr = tps / positives
