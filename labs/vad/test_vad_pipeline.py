@@ -17,6 +17,8 @@ GT_PATH = REPO_ROOT / "sample_data" / "vad_labeled" / "ground_truth.json"
 
 sys.path.insert(0, str(CHALLENGE_DIR))
 
+import ab_compare  # noqa: E402
+import main as vad_cli  # noqa: E402
 from denoiser import AudioDenoiser  # noqa: E402
 from metrics import energy_reference_flags, frame_metrics  # noqa: E402
 from pipeline import VADPipeline  # noqa: E402
@@ -185,3 +187,52 @@ def test_frame_timing_counts_complete_frames_only(tmp_path):
     sf.write(path, np.zeros((960, 2)), 16000)
     with pytest.raises(ValueError, match="mono"):
         benchmark(path)
+
+
+@pytest.mark.parametrize("command", [vad_cli, ab_compare])
+@pytest.mark.parametrize("samples, expected", [(479, None), (480, 1.0)])
+def test_comparison_frame_boundary(command, samples, expected, tmp_path, capsys, monkeypatch):
+    source = tmp_path / "silence.wav"
+    sf.write(source, np.zeros(samples), 16000)
+    args = [command.__name__, str(source), "--no-denoise"]
+    if command is vad_cli:
+        args.extend(["--backend", "compare"])
+    monkeypatch.setattr(sys, "argv", args + ["--json"])
+    assert command.main() == 0
+    report = json.loads(capsys.readouterr().out)
+    row = report if command is vad_cli else report[0]
+    assert row["frame_agreement"] == expected
+    assert row["frames"] == samples // 480
+    monkeypatch.setattr(sys, "argv", args)
+    assert command.main() == 0
+    assert ("N/A" if expected is None else "1.000") in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("agreeing", [0, 4])
+def test_compare_reuses_summary_results_for_agreement(agreeing, tmp_path, capsys, monkeypatch):
+    source = tmp_path / "sample.wav"
+    sf.write(source, np.zeros(19 * 480), 16000)
+    process = VADPipeline.process_file
+    calls = []
+
+    def tracked(pipeline, *args, **kwargs):
+        calls.append(pipeline.backend)
+        result = process(pipeline, *args, **kwargs)
+        # Four of 19 rounds to 0.211 directly but 0.210 via four decimals.
+        if pipeline.backend == "neural":
+            result.speech_flags[agreeing:] = True
+            result.speech_ratio = float(result.speech_flags.mean())
+        return result
+
+    monkeypatch.setattr(VADPipeline, "process_file", tracked)
+    monkeypatch.setattr(sys, "argv", ["main", str(source), "--backend", "compare", "--json"])
+    assert vad_cli.main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert calls == ["webrtc", "neural"]
+    assert report["webrtc"]["speech_frames"] == 0
+    assert report["neural"]["speech_frames"] == 19 - agreeing
+    assert report["frame_agreement"] == round(agreeing / 19, 4)
+    for command, options in [(vad_cli, ["--backend", "compare"]), (ab_compare, [])]:
+        monkeypatch.setattr(sys, "argv", ["compare", str(source), *options])
+        assert command.main() == 0
+        assert f"{agreeing / 19:.3f}" in capsys.readouterr().out

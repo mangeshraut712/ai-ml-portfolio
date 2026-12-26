@@ -148,6 +148,11 @@ WebRTC for local A/B comparison. **It is not part of the FULL_PASS gate.**
 .venv/bin/python labs/vad/ab_compare.py sample_data/sample_audio/sample_001.wav
 ```
 
+Both comparison commands run each backend once per file. JSON includes the
+shared frame count in `frames`. If the clip has no complete shared frame,
+`frame_agreement` is `null` and the text report shows `N/A`. A numeric zero
+means the detectors disagreed on every compared frame.
+
 Do not change `challenge_pass.py` aggressiveness away from WebRTC **2** for gated runs.
 
 ## Scalability and Future Roadmap
