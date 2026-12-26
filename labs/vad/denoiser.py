@@ -82,6 +82,7 @@ class AudioDenoiser:
         stft_clean = magnitude_clean * np.exp(1j * phase)
         y_clean = librosa.istft(
             stft_clean,
+            n_fft=self.n_fft,  # The bin count alone cannot identify an odd FFT length.
             hop_length=self.hop_length,
             length=len(audio),
         )

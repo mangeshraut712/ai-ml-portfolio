@@ -44,6 +44,17 @@ def test_sample_001_classifies_all_frames():
     assert result.frame_complete is True
 
 
+@pytest.mark.parametrize("n_fft", [440, 441, 512, 513])
+def test_zero_attenuation_preserves_waveform(n_fft):
+    """Odd and even FFT lengths can share a bin count but not an inverse."""
+    audio = np.random.default_rng(42).normal(0, 0.05, 22050).astype(np.float32)
+    denoiser = AudioDenoiser(sr=22050, n_fft=n_fft, hop_length=110)
+
+    reconstructed = denoiser.remove_noise_array(audio, prop_decrease=0)
+
+    np.testing.assert_allclose(reconstructed, audio, atol=1e-7, rtol=1e-6)
+
+
 def test_vad_on_synthetic_tone_plus_silence(tmp_path: Path):
     sr = 16000
     silence = np.zeros(sr, dtype=np.float32)
