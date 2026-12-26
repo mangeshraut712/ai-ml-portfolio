@@ -18,7 +18,14 @@ def brier_score(y_true: np.ndarray, proba: np.ndarray) -> float:
 def expected_calibration_error(
     y_true: np.ndarray, proba: np.ndarray, n_bins: int = 10
 ) -> float:
-    """Compute ECE for finite predicted probabilities in [0, 1]."""
+    """Compute ECE for finite probabilities in [0, 1] using a positive bin count."""
+    if (
+        isinstance(n_bins, (bool, np.timedelta64))
+        or not isinstance(n_bins, (int, np.integer))
+        or n_bins < 1
+    ):
+        raise ValueError("n_bins must be a positive integer")
+    n_bins = int(n_bins)
     y = np.asarray(y_true, dtype=float).reshape(-1)
     p = np.asarray(proba, dtype=float).reshape(-1)
     if y.size == 0 or p.size == 0:
