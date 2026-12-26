@@ -8,6 +8,8 @@ from numbers import Rational
 
 import numpy as np
 
+from ._binary import positive_masks
+
 
 def _as_1d_pair(y_true: np.ndarray, y_pred: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     yt = np.asarray(y_true).reshape(-1)
@@ -25,10 +27,11 @@ def accuracy(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 
 
 def precision_recall_f1(y_true: np.ndarray, y_pred: np.ndarray) -> tuple[float, float, float]:
-    y_true, y_pred = _as_1d_pair(y_true, y_pred)
-    tp = np.sum((y_pred == 1) & (y_true == 1))
-    fp = np.sum((y_pred == 1) & (y_true == 0))
-    fn = np.sum((y_pred == 0) & (y_true == 1))
+    """Score class 1 using consistent 0/1 or -1/1 labels."""
+    actual, predicted = positive_masks(*_as_1d_pair(y_true, y_pred))
+    tp = np.sum(predicted & actual)
+    fp = np.sum(predicted & ~actual)
+    fn = np.sum(~predicted & actual)
     precision = tp / (tp + fp) if (tp + fp) else 0.0
     recall = tp / (tp + fn) if (tp + fn) else 0.0
     f1 = (
