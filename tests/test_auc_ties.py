@@ -121,3 +121,19 @@ def test_roc_mixed_exact_ties_form_one_threshold() -> None:
     np.testing.assert_array_equal(fpr, [0.0, 0.5, 1.0])
     np.testing.assert_array_equal(tpr, [0.0, 0.5, 1.0])
     assert roc_auc_score(y, scores) == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("dtype", [np.float16, np.float32, np.float64])
+def test_roc_separates_extreme_finite_scores_without_overflow(dtype) -> None:
+    limit = np.finfo(dtype).max
+    scores = np.array([-limit, limit], dtype=dtype)
+    labels = np.array([0, 1])
+    with np.errstate(over="raise"):
+        assert roc_auc_score(labels, scores) == 1.0
+        assert roc_auc_score(labels, scores[::-1]) == 0.0
+
+
+def test_roc_groups_equal_extreme_scores_as_one_threshold() -> None:
+    scores = np.full(2, np.finfo(np.float32).max, dtype=np.float32)
+    with np.errstate(over="raise"):
+        assert roc_auc_score(np.array([0, 1]), scores) == 0.5
