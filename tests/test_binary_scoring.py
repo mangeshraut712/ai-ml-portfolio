@@ -37,3 +37,31 @@ def test_predictions_must_share_the_target_encoding():
     with pytest.raises(ValueError, match="binary"):
         precision_recall_f1([0, 1], [0, 2])
     assert precision_recall_f1([1, 1], [-1, 1]) == pytest.approx((1, 0.5, 2 / 3))
+
+
+@pytest.mark.parametrize("negative", [-1, 0])
+def test_numeric_object_labels_work_for_targets_and_predictions(negative):
+    target = np.array([negative, np.uint8(1), negative, 1.0], dtype=object)
+    prediction = np.array([negative, 1, 1, negative], dtype=object)
+    assert precision_recall_f1(target, prediction) == (0.5, 0.5, 0.5)
+    assert brier_score(target, [0, 1, 0, 1]) == 0
+    assert expected_calibration_error(target, [0, 1, 0, 1]) == 0
+
+
+@pytest.mark.parametrize("dtype", [np.uint8, np.uint16, np.uint32, np.uint64])
+def test_unsigned_maximum_is_not_a_signed_negative_label(dtype):
+    bad = np.array([np.iinfo(dtype).max, 1], dtype=dtype)
+    for metric in (precision_recall_f1, brier_score, expected_calibration_error):
+        with pytest.raises(ValueError, match="binary"):
+            metric(bad, [1, 1])
+    with pytest.raises(ValueError, match="binary"):
+        precision_recall_f1([-1, 1], bad)
+    assert precision_recall_f1([-1, 1], np.ones(2, dtype=dtype)) == pytest.approx(
+        (0.5, 1, 2 / 3)
+    )
+
+
+@pytest.mark.parametrize("invalid", [None, "1", 0.5, np.nan, np.uint8(255), [1]])
+def test_object_labels_are_not_coerced_to_binary(invalid):
+    with pytest.raises(ValueError, match="binary"):
+        brier_score(np.array([0, invalid], dtype=object), [0, 1])
