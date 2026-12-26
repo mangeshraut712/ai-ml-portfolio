@@ -18,6 +18,8 @@ class KNNClassifier:
             raise ValueError("X must be a 2-dimensional array")
         if len(X) != len(y):
             raise ValueError("X and y must contain the same number of rows")
+        if not np.all(np.isfinite(X)):
+            raise ValueError("X must contain only finite feature values")
         self.X_ = X
         self.y_ = y
         return self
@@ -30,6 +32,8 @@ class KNNClassifier:
             raise ValueError("X must be a 2-dimensional array")
         if X.shape[1] != self.X_.shape[1]:
             raise ValueError("X must have the same number of features as training data")
+        if not np.all(np.isfinite(X)):
+            raise ValueError("X must contain only finite feature values")
         k = min(self.k, len(self.X_))
         preds = []
         for x in X:
