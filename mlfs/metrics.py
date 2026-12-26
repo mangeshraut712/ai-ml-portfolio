@@ -85,7 +85,9 @@ def roc_curve(y_true: np.ndarray, scores: np.ndarray) -> tuple[np.ndarray, np.nd
         # Bitwise inversion reverses integral order without overflow or a float cast.
         sort_key = ~scores if scores.dtype.kind in "biu" else -scores
         order = np.argsort(sort_key, kind="stable")
-        distinct = np.flatnonzero(np.diff(scores[order]))
+        # Compare neighbors directly: subtracting opposite finite extremes can overflow.
+        ranked = scores[order]
+        distinct = np.flatnonzero(ranked[:-1] != ranked[1:])
     y = y[order]
     # One ROC point per distinct threshold; compare object keys rather than
     # subtracting incompatible numeric types.
