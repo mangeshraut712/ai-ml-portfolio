@@ -64,6 +64,11 @@ labs/llm-eval/
 
 ## Model comparison matrix
 
+The Mode column shows how each provider's answers were generated. A `live`
+row used provider responses throughout, a `stub` row used local answers
+throughout, and a `mixed` row includes both. Only `live` rows represent
+provider performance without stub results.
+
 Configured in `configs/models.yaml`:
 
 OpenAI · Claude · Gemini · Qwen · Gemma · DeepSeek · Sarvam
