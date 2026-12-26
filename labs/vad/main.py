@@ -13,7 +13,8 @@ _HERE = Path(__file__).resolve().parent
 if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
-from pipeline import VADPipeline  # noqa: E402
+from ab_compare import format_agreement, frame_agreement  # noqa: E402
+from pipeline import VADPipeline, VADResult  # noqa: E402
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -58,13 +59,16 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _run_one(args, backend: str) -> dict:
+def _run_one(args, backend: str) -> VADResult:
     pipeline = VADPipeline(aggressiveness=args.aggressiveness, backend=backend)
-    result = pipeline.process_file(
+    return pipeline.process_file(
         str(args.audio_file),
         frame_duration_ms=args.frame_ms,
         denoise=not args.no_denoise,
     )
+
+
+def _summary(args, backend: str, result: VADResult) -> dict:
     total_frames = len(result.speech_flags)
     speech_frames = int(result.speech_flags.sum())
     return {
@@ -96,32 +100,15 @@ def main() -> int:
     print(f"[*] Processing: {audio_file} (backend={args.backend})...", file=sys.stderr)
 
     if args.backend == "compare":
+        wr = _run_one(args, "webrtc")
+        nr = _run_one(args, "neural")
+        frames, agree = frame_agreement(wr, nr)
         payloads = {
-            "webrtc": _run_one(args, "webrtc"),
-            "neural": _run_one(args, "neural"),
+            "webrtc": _summary(args, "webrtc", wr),
+            "neural": _summary(args, "neural", nr),
+            "frames": frames,
+            "frame_agreement": round(agree, 4) if agree is not None else None,
         }
-        # Frame agreement for quick A/B
-        from pipeline import VADPipeline
-
-        w = VADPipeline(aggressiveness=args.aggressiveness, backend="webrtc")
-        n = VADPipeline(aggressiveness=args.aggressiveness, backend="neural")
-        wr = w.process_file(
-            str(audio_file),
-            frame_duration_ms=args.frame_ms,
-            denoise=not args.no_denoise,
-        )
-        nr = n.process_file(
-            str(audio_file),
-            frame_duration_ms=args.frame_ms,
-            denoise=not args.no_denoise,
-        )
-        n_frames = min(len(wr.speech_flags), len(nr.speech_flags))
-        agree = (
-            float((wr.speech_flags[:n_frames] == nr.speech_flags[:n_frames]).mean())
-            if n_frames
-            else 0.0
-        )
-        payloads["frame_agreement"] = round(agree, 4)
         payloads["note"] = (
             "neural is experimental A/B; WebRTC aggressiveness=2 remains FULL_PASS"
         )
@@ -131,11 +118,11 @@ def main() -> int:
             print(
                 f"[+] WebRTC speech: {payloads['webrtc']['speech_percentage']:.2f}% | "
                 f"Neural speech: {payloads['neural']['speech_percentage']:.2f}% | "
-                f"frame agreement: {agree:.3f}"
+                f"frame agreement: {format_agreement(agree)}"
             )
         return 0
 
-    payload = _run_one(args, args.backend)
+    payload = _summary(args, args.backend, _run_one(args, args.backend))
     if args.json:
         print(json.dumps(payload, indent=2))
     else:
