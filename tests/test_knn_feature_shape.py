@@ -34,3 +34,18 @@ def test_knn_predicts_when_feature_shape_matches():
 def test_predict_before_fit_reports_missing_training():
     with pytest.raises(ValueError, match="fit"):
         KNNClassifier(k=1).predict([[1.0]])
+
+
+@pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
+def test_knn_rejects_nonfinite_training_features_before_refit(value):
+    model = KNNClassifier(k=1).fit([[0, 0], [10, 10]], ["A", "B"])
+    with pytest.raises(ValueError, match="finite"):
+        model.fit([[0, 0], [10, value]], ["B", "A"])
+    np.testing.assert_array_equal(model.predict([[0, 0], [10, 10]]), ["A", "B"])
+
+
+@pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
+def test_knn_rejects_nonfinite_query_features(value):
+    model = KNNClassifier(k=1).fit([[0, 0], [10, 10]], ["A", "B"])
+    with pytest.raises(ValueError, match="finite"):
+        model.predict([[0, 0], [10, value]])

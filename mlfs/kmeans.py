@@ -22,6 +22,8 @@ class KMeans:
             raise ValueError(
                 f"n_clusters ({self.n_clusters}) cannot exceed the number of samples ({len(X)})"
             )
+        if not np.all(np.isfinite(X)):
+            raise ValueError("X must contain only finite feature values")
         idx = rng.choice(len(X), size=self.n_clusters, replace=False)
         self.centroids_ = X[idx].copy()
         for _ in range(self.n_iter):
@@ -40,5 +42,7 @@ class KMeans:
             raise ValueError(
                 "X must be a 2-D array with the same number of features as the training data"
             )
+        if not np.all(np.isfinite(X)):
+            raise ValueError("X must contain only finite feature values")
         dist = np.linalg.norm(X[:, None, :] - self.centroids_[None, :, :], axis=2)
         return np.argmin(dist, axis=1)

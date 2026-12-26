@@ -36,3 +36,19 @@ def test_kmeans_fit_requires_a_feature_matrix(X):
 def test_predict_before_fit_reports_missing_training():
     with pytest.raises(ValueError, match="fit"):
         KMeans(n_clusters=1).predict([[1.0]])
+
+
+@pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
+def test_kmeans_rejects_nonfinite_training_features_before_refit(value):
+    model = KMeans(n_clusters=2).fit([[0, 0], [10, 10]])
+    original = model.centroids_.copy()
+    with pytest.raises(ValueError, match="finite"):
+        model.fit([[0, 0], [10, value]])
+    np.testing.assert_array_equal(model.centroids_, original)
+
+
+@pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
+def test_kmeans_rejects_nonfinite_query_features(value):
+    model = KMeans(n_clusters=2).fit([[0, 0], [10, 10]])
+    with pytest.raises(ValueError, match="finite"):
+        model.predict([[0, 0], [10, value]])
