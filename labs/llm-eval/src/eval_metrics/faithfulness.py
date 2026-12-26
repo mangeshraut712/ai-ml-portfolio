@@ -4,11 +4,7 @@ from __future__ import annotations
 
 import re
 
-_TOKEN = re.compile(r"[a-z0-9']+")
-
-
-def _tokens(text: str) -> set[str]:
-    return set(_TOKEN.findall(text.lower()))
+from .lexical import tokens
 
 
 def _normalize_answer(answer: str) -> str:
@@ -29,10 +25,10 @@ def faithfulness_score(answer: str, contexts: list[str]) -> float:
     """
     if is_abstention(answer):
         return 1.0
-    a_toks = _tokens(answer)
+    a_toks = set(tokens(answer))
     if not a_toks:
         return 0.0
-    ctx = _tokens(" ".join(contexts))
+    ctx = set(tokens(" ".join(contexts)))
     # Drop ultra-common function words for a stabler signal
     stop = {"the", "a", "an", "and", "or", "to", "of", "in", "for", "is", "are", "on"}
     a_toks -= stop
