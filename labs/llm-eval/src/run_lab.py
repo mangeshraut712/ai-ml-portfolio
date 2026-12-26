@@ -262,12 +262,12 @@ def main() -> int:
         "",
         "## Model comparison",
         "",
-        "| Provider | F1 | Faithfulness | p95 ms | $/1k q |",
-        "|---|---:|---:|---:|---:|",
+        "| Provider | Mode | F1 | Faithfulness | p95 ms | $/1k q |",
+        "|---|---|---:|---:|---:|---:|",
     ]
     for row in comparison:
         lines.append(
-            f"| {row['provider']} | {row['mean_token_f1']:.3f} | "
+            f"| {row['provider']} | {row['mode']} | {row['mean_token_f1']:.3f} | "
             f"{row['mean_faithfulness']:.3f} | {row['p95_latency_ms']:.1f} | "
             f"{row['est_cost_usd_per_1k_queries']:.4f} |"
         )
