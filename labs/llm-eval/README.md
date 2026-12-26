@@ -99,6 +99,12 @@ failures fall back to stubs so the lab stays runnable. CI must **not** set
 Gold size and labeling: [`DATA_CARD.md`](./DATA_CARD.md) (40 QA + 15 adversarial).
 
 
+Token F1 and lexical support use the same case-folded Unicode words. Combining
+marks stay attached to their letters, so Hindi vowel signs affect the score.
+Token F1 counts repeated words. Lexical support counts distinct content words.
+Scripts without spaces are compared as contiguous runs, without dictionary
+segmentation.
+
 The offline abstention heuristic recognizes complete `I don't know`,
 `I do not know`, `unknown` and `n/a` responses, allowing punctuation, quotes,
 Markdown wrappers and typographic apostrophes. An abstention prefix followed by

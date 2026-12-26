@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import re
-
-_TOKEN = re.compile(r"[a-z0-9']+")
+from .lexical import tokens
 
 
 def token_f1(pred: str, gold: str) -> float:
     if pred is None or gold is None:
         raise TypeError("pred and gold must be strings, not None")
-    p = _TOKEN.findall(pred.lower())
-    g = _TOKEN.findall(gold.lower())
+    p = tokens(pred)
+    g = tokens(gold)
     if not p and not g:
         return 1.0
     if not p or not g:
