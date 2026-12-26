@@ -218,7 +218,6 @@ def test_compare_reuses_summary_results_for_agreement(agreeing, tmp_path, capsys
     def tracked(pipeline, *args, **kwargs):
         calls.append(pipeline.backend)
         result = process(pipeline, *args, **kwargs)
-        # Four of 19 rounds to 0.211 directly but 0.210 via four decimals.
         if pipeline.backend == "neural":
             result.speech_flags[agreeing:] = True
             result.speech_ratio = float(result.speech_flags.mean())
@@ -231,8 +230,40 @@ def test_compare_reuses_summary_results_for_agreement(agreeing, tmp_path, capsys
     assert calls == ["webrtc", "neural"]
     assert report["webrtc"]["speech_frames"] == 0
     assert report["neural"]["speech_frames"] == 19 - agreeing
+    # 4/19 rounds to 0.211 at three decimals and 0.2105 at four decimals.
     assert report["frame_agreement"] == round(agreeing / 19, 4)
     for command, options in [(vad_cli, ["--backend", "compare"]), (ab_compare, [])]:
         monkeypatch.setattr(sys, "argv", ["compare", str(source), *options])
         assert command.main() == 0
         assert f"{agreeing / 19:.3f}" in capsys.readouterr().out
+
+
+def test_four_of_nineteen_agreement_json_and_text_rounding(tmp_path, capsys, monkeypatch):
+    """JSON keeps 4/19 as 0.2105; both compare CLIs print 0.211 in text."""
+    source = tmp_path / "sample.wav"
+    sf.write(source, np.zeros(19 * 480), 16000)
+    process = VADPipeline.process_file
+
+    def tracked(pipeline, *args, **kwargs):
+        result = process(pipeline, *args, **kwargs)
+        if pipeline.backend == "neural":
+            result.speech_flags[4:] = True
+            result.speech_ratio = float(result.speech_flags.mean())
+        return result
+
+    monkeypatch.setattr(VADPipeline, "process_file", tracked)
+
+    monkeypatch.setattr(sys, "argv", ["main", str(source), "--backend", "compare", "--json"])
+    assert vad_cli.main() == 0
+    assert json.loads(capsys.readouterr().out)["frame_agreement"] == 0.2105
+
+    monkeypatch.setattr(sys, "argv", ["ab_compare", str(source), "--json"])
+    assert ab_compare.main() == 0
+    assert json.loads(capsys.readouterr().out)[0]["frame_agreement"] == 0.2105
+
+    for command, options in [(vad_cli, ["--backend", "compare"]), (ab_compare, [])]:
+        monkeypatch.setattr(sys, "argv", ["compare", str(source), *options])
+        assert command.main() == 0
+        text = capsys.readouterr().out
+        assert "0.211" in text
+        assert "0.210" not in text
