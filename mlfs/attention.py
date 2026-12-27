@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import cmath
+
 import numpy as np
 
 
@@ -43,12 +45,19 @@ def scaled_dot_product_attention(
     weights = np.nan_to_num(weights, nan=0.0, posinf=0.0, neginf=0.0)
     # A zero weight still multiplies NaN or infinity in a dense product.
     # Only discard padding hidden from every query in its batch.
-    finite = np.isfinite(V)
+    V = np.asarray(V)
+    if V.dtype == object:
+        # Check numeric objects individually without casting the product to float.
+        finite = np.vectorize(cmath.isfinite, otypes=[bool])(V)
+    else:
+        finite = np.isfinite(V)
     if not finite.all():
         if mask is None:
             raise ValueError("V must be finite at visible keys")
         visible_keys = np.broadcast_to(mask, weights.shape).any(axis=-2)
-        if np.any(visible_keys & ~finite.all(axis=-1)):
+        # With a vector right operand, matmul consumes one scalar per key.
+        finite_keys = finite if V.ndim == 1 else finite.all(axis=-1)
+        if np.any(visible_keys & ~finite_keys):
             raise ValueError("V must be finite at visible keys")
         V = np.where(finite, V, 0)
     return weights @ V, weights
