@@ -57,6 +57,48 @@ def test_zero_attenuation_preserves_waveform(n_fft):
     np.testing.assert_allclose(reconstructed, audio, atol=1e-7, rtol=1e-6)
 
 
+@pytest.mark.parametrize("group, metric, threshold", [
+    ("exact_clean", "mean_f1", 0.92),
+    ("exact_clean", "mean_accuracy", 0.90),
+    ("exact_clean", "min_f1", 0.90),
+    ("exact_noisy", "mean_f1", 0.75),
+    ("soft", "mean_f1", 0.78),
+])
+def test_gate_uses_unrounded_scores(group, metric, threshold, tmp_path, monkeypatch, capsys):
+    import challenge_pass as gate
+
+    batch = dict(files=50, mean_speech_pct=80, steady_p95_latency_ms=10,
+                 steady_mean_rtf=0.01, frame_complete_rate=1,
+                 sample_001=dict(expected_frames=258, frames_classified=258,
+                                 speech_pct=80, frame_complete=True))
+    path = tmp_path / "labels.json"
+    monkeypatch.setattr(gate, "GT_PATH", path)
+    monkeypatch.setattr(gate, "ensure_ground_truth", lambda: None)
+    monkeypatch.setattr(gate, "evaluate_record", lambda pipeline, rec, hangover: rec)
+    monkeypatch.setattr(gate, "batch_sanity", lambda pipeline: batch)
+    monkeypatch.setattr(gate, "run_pytest", lambda: (True, "fixture"))
+    monkeypatch.setattr(sys, "argv", ["challenge_pass.py", "--json"])
+    for value in [threshold, threshold - 0.00004]:
+        rows = []
+        for name in ["exact_clean", "exact_noisy", "soft"]:
+            row = dict(label_type="energy_reference" if name == "soft" else "exact",
+                       snr_db=10 if name == "exact_noisy" else None,
+                       f1=1.0, precision=1.0, recall=1.0, accuracy=1.0,
+                       frame_complete=True, frames_scored=100)
+            if name == group:
+                row["accuracy" if metric == "mean_accuracy" else "f1"] = value
+            rows.append(row)
+        if metric == "min_f1":
+            rows.append(dict(rows[0], f1=1.0))
+        path.write_text(json.dumps({"records": rows}))
+        code = gate.main()
+        report = json.loads(capsys.readouterr().out)
+        check = next(c for c in report["checks"] if c["name"] == f"{group}_{metric}")
+        assert check["pass"] == (value >= threshold)
+        assert check["value"] == value
+        assert code == int(value < threshold)
+
+
 def test_vad_on_synthetic_tone_plus_silence(tmp_path: Path):
     sr = 16000
     silence = np.zeros(sr, dtype=np.float32)

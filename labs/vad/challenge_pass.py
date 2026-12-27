@@ -164,7 +164,12 @@ def main() -> int:
         evaluate_record(pipeline, rec, hangover=True) for rec in manifest["records"]
     ]
     exact = summarize(labeled_rows, "exact")
+    # Compare raw scores to the gates. Display rounding can turn a miss into a pass.
     soft = summarize(labeled_rows, "energy_reference")
+    if soft:
+        soft["mean_f1"] = float(np.mean([
+            row["f1"] for row in labeled_rows if row["label_type"] == "energy_reference"
+        ]))
     exact_clean_rows = [
         r
         for r, rec in zip(labeled_rows, manifest["records"])
@@ -178,17 +183,17 @@ def main() -> int:
     exact_clean = {
         "n": len(exact_clean_rows),
         "mean_f1": (
-            round(float(np.mean([r["f1"] for r in exact_clean_rows])), 4)
+            float(np.mean([r["f1"] for r in exact_clean_rows]))
             if exact_clean_rows
             else 0.0
         ),
         "mean_accuracy": (
-            round(float(np.mean([r["accuracy"] for r in exact_clean_rows])), 4)
+            float(np.mean([r["accuracy"] for r in exact_clean_rows]))
             if exact_clean_rows
             else 0.0
         ),
         "min_f1": (
-            round(float(np.min([r["f1"] for r in exact_clean_rows])), 4)
+            float(np.min([r["f1"] for r in exact_clean_rows]))
             if exact_clean_rows
             else 0.0
         ),
@@ -196,17 +201,17 @@ def main() -> int:
     exact_noisy = {
         "n": len(exact_noisy_rows),
         "mean_f1": (
-            round(float(np.mean([r["f1"] for r in exact_noisy_rows])), 4)
+            float(np.mean([r["f1"] for r in exact_noisy_rows]))
             if exact_noisy_rows
             else 0.0
         ),
         "mean_accuracy": (
-            round(float(np.mean([r["accuracy"] for r in exact_noisy_rows])), 4)
+            float(np.mean([r["accuracy"] for r in exact_noisy_rows]))
             if exact_noisy_rows
             else 0.0
         ),
         "min_f1": (
-            round(float(np.min([r["f1"] for r in exact_noisy_rows])), 4)
+            float(np.min([r["f1"] for r in exact_noisy_rows]))
             if exact_noisy_rows
             else 0.0
         ),
