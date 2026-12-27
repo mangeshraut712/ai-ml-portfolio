@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -18,6 +19,7 @@ GT_PATH = REPO_ROOT / "sample_data" / "vad_labeled" / "ground_truth.json"
 sys.path.insert(0, str(CHALLENGE_DIR))
 
 import ab_compare  # noqa: E402
+import evaluate_against_labels as evaluation  # noqa: E402
 import main as vad_cli  # noqa: E402
 from denoiser import AudioDenoiser  # noqa: E402
 from metrics import energy_reference_flags, frame_metrics  # noqa: E402
@@ -90,6 +92,43 @@ def test_frame_metrics_perfect():
     assert m.f1 == 1.0
     assert m.accuracy == 1.0
     assert m.frames == 5
+
+
+def _score_flags(flags):
+    result = SimpleNamespace(
+        speech_flags=np.array([1, 0, 1, 0]),
+        expected_frames=4,
+        frames_classified=4,
+        frame_complete=True,
+    )
+    pipeline = SimpleNamespace(process_file=lambda *args, **kwargs: result)
+    record = dict(id="clip", path="clip.wav", frame_ms=30, split="synthetic",
+                  label_type="exact", flags=flags)
+    return evaluation.evaluate_record(pipeline, record, hangover=True)
+
+
+@pytest.mark.parametrize("size", [1, 2, 6])
+def test_incomplete_coverage_reports_record_and_lengths(size):
+    with pytest.raises(ValueError, match=rf"clip.*{size}.*4"):
+        _score_flags([1] * size)
+
+
+@pytest.mark.parametrize("size", [3, 4, 5])
+def test_single_frame_tail_tolerance(size):
+    row = _score_flags([1, 0, 1, 0, 1][:size])
+    assert row["frames_scored"] == min(size, 4)
+    assert row["f1"] == 1
+    assert sum(row[key] for key in ("tp", "fp", "tn", "fn")) == row["frames_scored"]
+
+
+@pytest.mark.parametrize("bad", [-1, 2, 0.75, 256, np.nan])
+def test_invalid_labels_cannot_be_cast_or_trimmed_away(bad):
+    with pytest.raises(ValueError, match="clip"):
+        _score_flags([1, 0, 1, 0, bad])
+    with pytest.raises(ValueError):
+        frame_metrics(np.array([bad]), np.array([0]))
+    with pytest.raises(ValueError):
+        frame_metrics(np.array([0]), np.array([bad]))
 
 
 def test_segments_roundtrip():

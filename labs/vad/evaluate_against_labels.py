@@ -15,23 +15,27 @@ REPO_ROOT = _HERE.parents[1]
 if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
-from metrics import frame_metrics  # noqa: E402
+from metrics import binary_flags, frame_metrics  # noqa: E402
 from pipeline import VADPipeline  # noqa: E402
 
 DEFAULT_GT = REPO_ROOT / "sample_data" / "vad_labeled" / "ground_truth.json"
 
 
 def evaluate_record(pipeline: VADPipeline, record: dict, hangover: bool) -> dict:
+    y_true = binary_flags(record["flags"], f"{record['id']} labels")
     path = REPO_ROOT / record["path"]
     result = pipeline.process_file(
         str(path),
         frame_duration_ms=record["frame_ms"],
         hangover=hangover,
     )
-    y_true = np.asarray(record["flags"], dtype=np.int8)
-    y_pred = result.speech_flags
+    y_pred = binary_flags(result.speech_flags, f"{record['id']} predictions")
 
     # Align lengths (tail residual samples may differ by 0–1 frame)
+    if abs(len(y_true) - len(y_pred)) > 1:
+        raise ValueError(
+            f"{record['id']}: {len(y_true)} labels for {len(y_pred)} predicted frames"
+        )
     n = min(len(y_true), len(y_pred))
     metrics = frame_metrics(y_true[:n], y_pred[:n])
     return {

@@ -27,10 +27,18 @@ class FrameMetrics:
         return asdict(self)
 
 
+def binary_flags(values, name: str) -> np.ndarray:
+    """Check the original values before narrowing or trimming any tail."""
+    flags = np.asarray(values)
+    if flags.dtype.kind not in "biuf" or not np.all((flags == 0) | (flags == 1)):
+        raise ValueError(f"{name} must contain only binary flags (0 or 1)")
+    return flags.astype(np.int8, copy=False).ravel()
+
+
 def frame_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> FrameMetrics:
     """Compute precision/recall/F1 for binary speech flags (1=speech)."""
-    yt = np.asarray(y_true, dtype=np.int8).ravel()
-    yp = np.asarray(y_pred, dtype=np.int8).ravel()
+    yt = binary_flags(y_true, "y_true")
+    yp = binary_flags(y_pred, "y_pred")
     if yt.shape != yp.shape:
         raise ValueError(f"Shape mismatch: true={yt.shape} pred={yp.shape}")
     if yt.size == 0:
