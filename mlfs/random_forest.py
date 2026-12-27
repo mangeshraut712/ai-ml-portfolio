@@ -42,7 +42,7 @@ class RandomForestClassifier:
             k = d
         elif (
             isinstance(budget, (int, np.integer))
-            and not isinstance(budget, bool)
+            and not isinstance(budget, (bool, np.timedelta64))
             and 1 <= budget <= d
         ):
             k = int(budget)
