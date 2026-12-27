@@ -11,16 +11,32 @@ class GaussianNB:
         if not np.isfinite(X).all():
             raise ValueError("GaussianNB requires finite features")
         y = np.asarray(y).reshape(-1)
-        self.classes_ = np.unique(y)
-        self.mean_ = {}
-        self.var_ = {}
-        self.priors_ = {}
-        for c in self.classes_:
+        classes = np.unique(y)
+        means, variances, priors = {}, {}, {}
+        for c in classes:
             Xc = X[y == c]
-            self.mean_[c] = Xc.mean(axis=0)
-            self.var_[c] = Xc.var(axis=0) + 1e-9
-            self.priors_[c] = len(Xc) / len(X)
+            means[c], variances[c] = self._moments(Xc)
+            priors[c] = len(Xc) / len(X)
+        self.classes_ = classes
+        self.mean_, self.var_, self.priors_ = means, variances, priors
         return self
+
+    @staticmethod
+    def _moments(X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        with np.errstate(over="ignore", invalid="ignore"):
+            mean, var = X.mean(axis=0), X.var(axis=0)
+            # A sum of squares can overflow even when its average fits.
+            # Rescale only affected columns by exact powers of two.
+            retry = ~np.isfinite(mean) | ~np.isfinite(var)
+            if retry.any():
+                columns = X[:, retry]
+                _, exponent = np.frexp(np.max(np.abs(columns), axis=0))
+                scaled = np.ldexp(columns, -exponent)
+                mean[retry] = np.ldexp(scaled.mean(axis=0), exponent)
+                var[retry] = np.ldexp(scaled.var(axis=0), 2 * exponent)
+                if not np.isfinite(var).all() or not np.isfinite(mean).all():
+                    raise FloatingPointError("GaussianNB class mean or variance exceeds float range")
+        return mean, var + 1e-9
 
     def _log_gauss(self, x: np.ndarray, mean: np.ndarray, var: np.ndarray) -> float:
         # Standardize before squaring. An extreme distance can overflow for

@@ -41,3 +41,18 @@ def test_large_variance_can_still_give_a_finite_score():
     model = GaussianNB().fit([[0], [1], [-1e150], [1e150]], [0, 0, 1, 1])
     with np.errstate(over="raise"):
         assert model.predict([[1e155]]).tolist() == [1]
+
+
+def test_representable_variance_survives_overflow_in_sum_of_squares():
+    X = [[-1, 2], [1, 2], [-1e154, 2], [1e154, 2]]
+    with np.errstate(over="raise"):
+        model = GaussianNB().fit(X, ["narrow", "narrow", "wide", "wide"])
+        np.testing.assert_allclose(model.var_["wide"], [1e308, 1e-9])
+        assert model.predict([[1e4, 2]]).tolist() == ["wide"]
+
+
+def test_unrepresentable_variance_does_not_replace_a_fitted_classifier():
+    model = GaussianNB().fit([[0], [1]], ["first", "second"])
+    with pytest.raises(FloatingPointError, match="variance"):
+        model.fit([[-1e200], [1e200]], ["other", "other"])
+    assert model.predict([[0]]).tolist() == ["first"]
