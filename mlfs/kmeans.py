@@ -54,5 +54,6 @@ class KMeans:
             )
         if not np.all(np.isfinite(X)):
             raise ValueError("X must contain only finite feature values")
-        dist = np.linalg.norm(X[:, None, :] - self.centroids_[None, :, :], axis=2)
+        # Scale intermediate products to avoid squaring extreme differences.
+        dist = np.hypot.reduce(X[:, None, :] - self.centroids_[None, :, :], axis=2)
         return np.argmin(dist, axis=1)
