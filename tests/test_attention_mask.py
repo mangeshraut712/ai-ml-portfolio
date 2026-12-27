@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from mlfs.attention import scaled_dot_product_attention
 
@@ -23,3 +24,14 @@ def test_partial_mask_keeps_normalized_visible_weights() -> None:
     assert np.allclose(weights[0, 0].sum(), 1.0)
     assert np.allclose(weights.sum(axis=-1), 1.0, atol=1e-5)
     assert out.shape == X.shape
+
+
+@pytest.mark.parametrize("dtype, magnitude", [(np.int8, 12), (np.float16, 300)])
+def test_attention_widens_inputs_before_dot_product(dtype, magnitude):
+    query = np.array([[[magnitude], [0]]], dtype=dtype)
+    values = np.array([[[1], [0]]], dtype=dtype)
+    with np.errstate(over="raise", invalid="raise"):
+        out, weights = scaled_dot_product_attention(query, query, values)
+    np.testing.assert_allclose(weights[0, 0], [1, 0], atol=1e-12)
+    np.testing.assert_allclose(weights[0, 1], [0.5, 0.5])
+    np.testing.assert_allclose(out[0, :, 0], [1, 0.5])

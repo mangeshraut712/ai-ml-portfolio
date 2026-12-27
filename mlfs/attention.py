@@ -20,6 +20,10 @@ def scaled_dot_product_attention(
     Q: np.ndarray, K: np.ndarray, V: np.ndarray, mask: np.ndarray | None = None
 ) -> tuple[np.ndarray, np.ndarray]:
     """Q,K,V: (batch, seq, d). Returns (output, weights)."""
+    # Scaling or promoting after matmul cannot recover an overflowed score.
+    dtype = np.result_type(Q, K, np.float64)
+    Q = np.asarray(Q, dtype=dtype)
+    K = np.asarray(K, dtype=dtype)
     d = Q.shape[-1]
     scores = (Q @ np.swapaxes(K, -1, -2)) / np.sqrt(d)
     if mask is not None:
