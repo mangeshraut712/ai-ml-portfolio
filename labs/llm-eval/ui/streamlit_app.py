@@ -29,7 +29,13 @@ c1, c2, c3, c4 = st.columns(4)
 c1.metric(f"Recall@{report['retrieval']['k']}", f"{report['retrieval']['recall_at_k']:.3f}")
 c2.metric(f"MRR@{report['retrieval']['k']}", f"{report['retrieval']['mrr']:.3f}")
 c3.metric(f"Rerank MRR@{report['rerank']['k']}", f"{report['rerank']['mrr']:.3f}")
-c4.metric("Hallucination rate", f"{report['hallucination_rate_adversarial']:.3f}")
+by_mode = report.get("adversarial_by_mode")
+if by_mode:
+    for mode, stats in by_mode.items():
+        rate = f"{stats['rate']:.3f}" if stats["n"] else "unavailable"
+        c4.metric(f"Hallucination rate · {mode} (n={stats['n']})", rate)
+else:
+    c4.metric("Hallucination rate (mode unknown)", f"{report['hallucination_rate_adversarial']:.3f}")
 
 st.subheader("Does reranking help?")
 st.caption("Offline comparison on the checked-in FAQ questions. Both methods start with the same five TF-IDF candidates.")

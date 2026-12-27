@@ -14,20 +14,24 @@
 - MRR: 0.963
 - nDCG@3: 0.964
 
-## Prompt A/B
-- concise: F1=0.341 faithfulness=0.850 p95=14.0ms
-- verbose: F1=0.331 faithfulness=0.824 p95=14.0ms
+Query latency measures retrieval through generation, including reranking and prompt construction. It excludes scoring and simulated stub delays.
 
-## Hallucination rate (adversarial): 0.000
+## Prompt A/B
+- concise: F1=0.341 faithfulness=0.850 p95=1.0ms
+- verbose: F1=0.331 faithfulness=0.824 p95=1.2ms
+
+## Hallucination rate (adversarial)
+- live (n=0): unavailable
+- stub (n=15): 0.000
 
 ## Model comparison
 
 | Provider | Mode | F1 | Faithfulness | p95 ms | $/1k q |
 |---|---|---:|---:|---:|---:|
-| openai | stub | 0.351 | 0.861 | 12.0 | 0.0213 |
-| anthropic | stub | 0.345 | 0.817 | 18.0 | 0.1217 |
-| google | stub | 0.351 | 0.861 | 10.0 | 0.0142 |
-| qwen | stub | 0.345 | 0.817 | 15.0 | 0.0531 |
-| gemma | stub | 0.351 | 0.861 | 8.0 | 0.0000 |
-| deepseek | stub | 0.337 | 0.793 | 11.0 | 0.0172 |
-| sarvam | stub | 0.341 | 0.850 | 14.0 | 0.0665 |
+| openai | stub | 0.351 | 0.861 | 1.0 | 0.0213 |
+| anthropic | stub | 0.345 | 0.817 | 1.4 | 0.1217 |
+| google | stub | 0.351 | 0.861 | 0.6 | 0.0142 |
+| qwen | stub | 0.345 | 0.817 | 0.6 | 0.0531 |
+| gemma | stub | 0.351 | 0.861 | 1.9 | 0.0000 |
+| deepseek | stub | 0.337 | 0.793 | 1.1 | 0.0172 |
+| sarvam | stub | 0.341 | 0.850 | 1.0 | 0.0665 |

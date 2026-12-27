@@ -1,6 +1,6 @@
 # LLM Eval Results
 
-**Date:** 2026-12-14
+**Date:** 2026-12-27
 
 **Mode:** **STUB** (CI-safe) — this rerun explicitly used `EVAL_LIVE=0`.
 
@@ -20,52 +20,47 @@ EVAL_LIVE=1 make lab-llm-eval-live
 
 Artifacts: `reports/latest_report.json`, `reports/latest_report.md`.
 
-## Retrieval (TF-IDF) — STUB
+## Offline measurements
 
-| Metric | Value |
-|---|---:|
-| Recall@5 | **1.000** |
-| MRR | **0.981** |
-| nDCG@5 | **0.986** |
+These timings depend on local hardware and load. Earlier reports used simulated
+provider delays, so their latency numbers are not comparable. The live group has
+no observations in this run.
 
-## Rerank (BM25 fusion) — STUB
+## Retrieval (TF-IDF)
+- Recall@5: 1.000
+- MRR: 0.981
+- nDCG@5: 0.986
 
-| Metric | Value |
-|---|---:|
-| Recall@3 | **0.975** |
-| MRR | **0.963** |
-| nDCG@3 | **0.964** |
+## Rerank (BM25 fusion)
+- Recall@3: 0.975
+- MRR: 0.963
+- nDCG@3: 0.964
 
-## Prompt A/B — STUB
+Query latency measures retrieval through generation, including reranking and prompt construction. It excludes scoring and simulated stub delays.
 
-| Variant | Token F1 | Faithfulness | p95 latency |
-|---|---:|---:|---:|
-| concise | 0.341 | 0.850 | ~14 ms |
-| verbose | 0.331 | 0.824 | ~14 ms |
+## Prompt A/B
+- concise: F1=0.341 faithfulness=0.850 p95=1.0ms
+- verbose: F1=0.331 faithfulness=0.824 p95=1.2ms
 
-## Hallucination (adversarial) — STUB
+## Hallucination rate (adversarial)
+- live (n=0): unavailable
+- stub (n=15): 0.000
 
-| Metric | Value |
-|---|---:|
-| Hallucination rate | **0.000** |
+## Model comparison
 
-## Model comparison — STUB
-
-Provider-flavored offline stubs (differentiated styles; not live API scores).
-
-| Provider | Token F1 | Faithfulness | p95 ms | $/1k q | Mode |
-|---|---:|---:|---:|---:|---|
-| openai | 0.351 | 0.861 | 12.0 | 0.0213 | stub |
-| anthropic | 0.345 | 0.817 | 18.0 | 0.1217 | stub |
-| google | 0.351 | 0.861 | 10.0 | 0.0142 | stub |
-| qwen | 0.345 | 0.817 | 15.0 | 0.0531 | stub |
-| gemma | 0.351 | 0.861 | 8.0 | 0.0000 | stub |
-| deepseek | 0.337 | 0.793 | 11.0 | 0.0172 | stub |
-| sarvam | 0.341 | 0.850 | 14.0 | 0.0665 | stub |
+| Provider | Mode | F1 | Faithfulness | p95 ms | $/1k q |
+|---|---|---:|---:|---:|---:|
+| openai | stub | 0.351 | 0.861 | 1.0 | 0.0213 |
+| anthropic | stub | 0.345 | 0.817 | 1.4 | 0.1217 |
+| google | stub | 0.351 | 0.861 | 0.6 | 0.0142 |
+| qwen | stub | 0.345 | 0.817 | 0.6 | 0.0531 |
+| gemma | stub | 0.351 | 0.861 | 1.9 | 0.0000 |
+| deepseek | stub | 0.337 | 0.793 | 1.1 | 0.0172 |
+| sarvam | stub | 0.341 | 0.850 | 1.0 | 0.0665 |
 
 ## Live eval
 
-Not run on 2026-12-14 — verification used offline stubs. To capture live metrics:
+Not run on 2026-12-27 — verification used offline stubs. To capture live metrics:
 
 ```bash
 EVAL_LIVE=1 OPENAI_API_KEY=… make lab-llm-eval-live
