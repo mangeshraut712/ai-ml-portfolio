@@ -36,6 +36,8 @@ class GradientBoostingBinary:
         Predictions retain the original labels. The larger label is positive.
         """
         X = np.asarray(X, dtype=float)
+        if X.ndim != 2:
+            raise ValueError("Expected a two-dimensional feature matrix")
         self.classes_, y = encode_binary_targets(y, len(X))
         # start from log-odds prior
         p = np.clip(y.mean(), 1e-5, 1 - 1e-5)
