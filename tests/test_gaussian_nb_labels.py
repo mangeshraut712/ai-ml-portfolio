@@ -79,3 +79,18 @@ def test_flat_single_feature_matches_column_input(scale: float) -> None:
         assert np.isscalar(flat.mean_[label]) and np.isscalar(flat.var_[label])
         np.testing.assert_allclose(flat.mean_[label], column.mean_[label][0])
         np.testing.assert_allclose(flat.var_[label], column.var_[label][0])
+
+
+@pytest.mark.parametrize("spread", [0.0, 1e-8, 1.0])
+def test_shared_likelihood_cannot_erase_discriminating_feature(spread):
+    labels = ["a", "a", "b", "b"]
+    shared = [-spread, spread] * 2
+    signal = [0, 1, 10, 11]
+    model = GaussianNB().fit(np.column_stack((shared, signal)), labels)
+    query = [[1e10, 0], [1e10, 11]]
+    assert model.predict(query).tolist() == ["a", "b"]
+
+
+def test_identical_single_feature_likelihood_preserves_majority_prior():
+    model = GaussianNB().fit([0, 0, 0], ["a", "b", "b"])
+    assert model.predict([1e5]).tolist() == ["b"]

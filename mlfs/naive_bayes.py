@@ -22,6 +22,13 @@ class GaussianNB:
             else:
                 means[c], variances[c] = self._moments(Xc)
             priors[c] = len(Xc) / len(X)
+        # Equal class-conditional terms cancel. Adding a large shared penalty
+        # can round away the entire signal from other features or the prior.
+        first = classes[0]
+        shared = np.ones_like(means[first], dtype=bool)
+        for c in classes[1:]:
+            shared &= (means[c] == means[first]) & (variances[c] == variances[first])
+        self._shared = shared
         self.classes_ = classes
         self.mean_, self.var_, self.priors_ = means, variances, priors
         return self
@@ -53,7 +60,8 @@ class GaussianNB:
         # one class while a broader class still has a usable likelihood.
         with np.errstate(over="ignore"):
             z = (x - mean) / np.sqrt(var)
-            return float(-0.5 * np.sum(np.log(2 * np.pi) + np.log(var) + z**2))
+            terms = np.log(2 * np.pi) + np.log(var) + z**2
+            return float(-0.5 * np.sum(np.where(self._shared, 0.0, terms)))
 
     def predict(self, X: np.ndarray) -> np.ndarray:
         X = np.asarray(X, dtype=float)
