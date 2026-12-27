@@ -20,12 +20,18 @@ def scaled_dot_product_attention(
     Q: np.ndarray, K: np.ndarray, V: np.ndarray, mask: np.ndarray | None = None
 ) -> tuple[np.ndarray, np.ndarray]:
     """Q,K,V: (batch, seq, d). Returns (output, weights)."""
-    # Scaling or promoting after matmul cannot recover an overflowed score.
-    dtype = np.result_type(Q, K, np.float64)
+    # Integer products can overflow fixed-width accumulators, but converting
+    # large integers before a cancelling sum also loses low-order bits.
+    integers = Q.dtype.kind in "iu" and K.dtype.kind in "iu"
+    dtype = object if integers else np.result_type(Q, K, np.float64)
     Q = np.asarray(Q, dtype=dtype)
     K = np.asarray(K, dtype=dtype)
-    d = Q.shape[-1]
-    scores = (Q @ np.swapaxes(K, -1, -2)) / np.sqrt(d)
+    dots = Q @ np.swapaxes(K, -1, -2)
+    if integers:
+        # Shift by the largest visible score while differences are still exact.
+        visible = dots if mask is None else np.where(mask, dots, dots.min(axis=-1, keepdims=True))
+        dots = np.asarray(dots - visible.max(axis=-1, keepdims=True), dtype=float)
+    scores = dots / np.sqrt(Q.shape[-1])
     if mask is not None:
         scores = np.where(mask, scores, -np.inf)
     weights = softmax(scores, axis=-1)
