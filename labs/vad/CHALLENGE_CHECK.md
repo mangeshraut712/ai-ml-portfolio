@@ -21,6 +21,9 @@ Prove anytime with:
 make verify-vad-pass
 ```
 
+For diagnostics, `--skip-pytest` reports `INCOMPLETE` when all measured checks pass.
+A failed metric still reports `FAIL`. Both outcomes exit with status 1.
+
 ### Fresh gate evidence (local)
 
 | Gate | Result |

@@ -99,6 +99,32 @@ def test_segments_roundtrip():
     assert flags[0] == 0
 
 
+@pytest.mark.parametrize(
+    "metrics_ok, skip, tests_ok, expected",
+    [
+        (True, True, False, "INCOMPLETE"),
+        (False, True, False, "FAIL"),
+        (True, False, False, "FAIL"),
+        (True, False, True, "FULL_PASS"),
+        (False, False, True, "FAIL"),
+    ],
+)
+def test_required_pytest_status(monkeypatch, metrics_ok, skip, tests_ok, expected):
+    from unittest.mock import Mock
+
+    import challenge_pass
+
+    run = Mock(return_value=(tests_ok, "test summary"))
+    monkeypatch.setattr(challenge_pass, "run_pytest", run)
+    checks = [{"name": "metric", "pass": metrics_ok}]
+    assert challenge_pass._finish_checks(checks, skip_pytest=skip) == expected
+    assert run.call_count == (0 if skip else 1)
+    assert checks[-1]["name"] == "pytest"
+    assert checks[-1]["pass"] is (not skip and tests_ok)
+    if skip:
+        assert "skipped" in checks[-1]["value"]
+
+
 def test_segments_to_flags_boundary_aligned_end_does_not_spill():
     # Frame 30 covers [0.90, 0.93) s and lies outside [0.0, 0.9);
     # 0.9 / 0.03 == 30.000000000000004 in float64.
