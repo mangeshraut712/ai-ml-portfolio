@@ -130,6 +130,12 @@ The tuned baseline uses `aggressiveness=2` with hangover smoothing.
 An energy / optional-ONNX stub (`neural_vad.py`) implements the same interface as
 WebRTC for local A/B comparison. **It is not part of the FULL_PASS gate.**
 
+After each detection, read `engine.backend_name` for the detector that produced
+the latest flags. When a loaded ONNX session falls back to energy,
+`engine.fallback_reason` is `frame_count_mismatch` or `inference_error`.
+The next clip retries the same session. Successful ONNX detection and normal
+energy-only operation report `None` for the reason.
+
 | Backend | Status |
 |---|---|
 | `webrtc` (default) | **FULL_PASS** — `challenge_pass.py` / `make verify-vad-pass` |
