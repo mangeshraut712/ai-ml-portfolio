@@ -49,8 +49,10 @@ class DecisionTreeClassifier:
         parent = gini(y)
         for j in range(X.shape[1]):
             for t in np.unique(X[:, j]):
-                left = y[X[:, j] <= t]
-                right = y[X[:, j] > t]
+                # Match child construction and prediction: NaNs route right.
+                mask = X[:, j] <= t
+                left = y[mask]
+                right = y[~mask]
                 if len(left) == 0 or len(right) == 0:
                     continue
                 impurity = (len(left) * gini(left) + len(right) * gini(right)) / len(y)
