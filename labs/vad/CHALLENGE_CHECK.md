@@ -25,17 +25,17 @@ make verify-vad-pass
 
 | Gate | Result |
 |---|---|
-| Exact clean mean F1 | **0.9538** ≥ 0.92 |
-| Exact clean mean accuracy | **0.9414** ≥ 0.90 |
-| Exact clean min F1 | **0.9527** ≥ 0.90 |
-| Exact noisy mean F1 | **0.7739** ≥ 0.75 |
-| Soft (energy-ref) mean F1 | **0.8135** ≥ 0.78 |
+| Exact clean mean F1 | **0.952** ≥ 0.92 |
+| Exact clean mean accuracy | **0.9398** ≥ 0.90 |
+| Exact clean min F1 | **0.9221** ≥ 0.90 |
+| Exact noisy mean F1 | **0.8334** ≥ 0.75 |
+| Soft (energy-ref) mean F1 | **0.8311** ≥ 0.78 |
 | Batch files | **50**/50 |
-| Steady p95 whole-file processing time | **~19 ms** (recorded; first file excluded) ≤ 100 ms |
-| Steady mean RTF | **~0.002** ≤ 0.05 |
+| Steady p95 whole-file processing time | **22.13 ms** (recorded; first file excluded) ≤ 100 ms |
+| Steady mean RTF | **0.0021** ≤ 0.05 |
 | Frame completeness | **1.0** (all expected frames classified) |
 | sample_001 frames | **258/258** complete |
-| Pytest | **9 passed** |
+| Pytest | **30 passed** |
 
 ## What was missing → what we fixed
 
@@ -47,7 +47,7 @@ make verify-vad-pass
 | Clipped onsets / flicker | Hangover post-process in `postprocess.py` |
 | Incomplete frame story | `frame_complete` + expected vs classified (e.g. 258/258) |
 | Noise robustness untested | Noisy SNR variants in labeled synthetic set |
-| Thin tests | Expanded suite (9 tests) |
+| Thin tests | Regression tests including recording boundaries |
 
 ## Implemented surface
 

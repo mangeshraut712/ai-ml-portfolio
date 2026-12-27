@@ -45,14 +45,14 @@ Gate thresholds are fixed in `challenge_pass.py` (`GATES`). F1 rows are frame-le
 
 | Split | Measured | Gate | Status |
 | --- | ---: | ---: | --- |
-| Exact, clean — mean F1 | **0.9538** | ≥ 0.92 | pass |
+| Exact, clean — mean F1 | **0.952** | ≥ 0.92 | pass |
 | Exact, clean — min per-file F1 | see gate report | ≥ 0.90 | pass |
-| Exact, noisy (5–15 dB SNR) — mean F1 | **0.7739** | ≥ 0.75 | pass, narrow margin |
-| Soft (energy reference) — mean F1 | **0.8135** | ≥ 0.78 | pass |
-| Steady-state p95 whole-file processing time | **~19 ms** (recorded) | ≤ 100 ms | pass |
+| Exact, noisy (5–15 dB SNR) — mean F1 | **0.8334** | ≥ 0.75 | pass |
+| Soft (energy reference) — mean F1 | **0.8311** | ≥ 0.78 | pass |
+| Steady-state p95 whole-file processing time | **22.13 ms** (recorded) | ≤ 100 ms | pass |
 | `sample_001.wav` frames processed | **258/258** | complete | pass |
 
-On December 7, 2026, a fresh Linux x86-64 / Python 3.12 run on the 50 checked-in WAVs reproduced the three F1 values above and passed all 12 VAD tests. Whole-file p95 was **30.76 ms** (first file excluded), versus the earlier recorded ~19 ms. This is a machine-dependent batch measurement, not a streaming latency result.
+Each recording starts with fresh WebRTC state. Clips no longer inherit the preceding file's noise history. Reference intervals must overlap the clip to mark frames. The table uses the December 27 local gate run. The earlier December 7 Linux run with shared state measured clean, noisy and soft F1 of 0.9538, 0.7739 and 0.8135. Whole-file timing varies by machine.
 
 Baseline: the gate thresholds themselves are the acceptance bar the pipeline
 was built against (the interview task's "FULL_PASS"). A naive always-speech
@@ -62,11 +62,11 @@ than the exact split by construction.
 
 ## Known limitations and failure modes
 
-1. **Noise is the failure mode.** Mean F1 drops from 0.9538 (clean) to
-   0.7739 on the 5–15 dB white-noise clips, with only 0.024 headroom over
+1. **Noise is the failure mode.** Mean F1 drops from 0.952 (clean) to
+   0.8334 on the 5–15 dB white-noise clips, with 0.083 headroom over
    the gate. The spectral gate cannot separate speech from noise bins near
    the estimated floor, and the GMM misses low-SNR speech onsets. Expect
-   worse than 0.7739 on real non-stationary noise (traffic, babble), which
+   worse than 0.8334 on real non-stationary noise (traffic, babble), which
    the synthetic split does not contain.
 2. **Synthetic exact labels.** Exact frame labels come from silence + speech
    concatenation, not from human annotation of natural recordings.

@@ -43,6 +43,7 @@ class WebRTCVADEngine:
     def __init__(self, aggressiveness: int = 2):
         if aggressiveness not in range(4):
             raise ValueError("aggressiveness must be an integer in [0, 3]")
+        # Low-level callers such as frame_benchmark stream frames directly.
         self.vad = webrtcvad.Vad(aggressiveness)
         self.aggressiveness = aggressiveness
 
@@ -74,10 +75,12 @@ class WebRTCVADEngine:
         sample_rate: int,
         frame_duration_ms: int = 30,
     ) -> np.ndarray:
-        """Raw GMM decisions without hangover smoothing."""
+        """Classify one recording without hangover smoothing or state from prior calls."""
+        # Keep adaptive state within one recording, never between files.
+        detector = webrtcvad.Vad(self.aggressiveness)
         frames = self.frame_generator(frame_duration_ms, audio, sample_rate)
         speech_timeline = [
-            1 if self.vad.is_speech(frame, sample_rate) else 0 for frame in frames
+            1 if detector.is_speech(frame, sample_rate) else 0 for frame in frames
         ]
         return np.asarray(speech_timeline, dtype=np.int8)
 
