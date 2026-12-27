@@ -8,17 +8,27 @@ import numpy as np
 class StandardScaler:
     def fit(self, X: np.ndarray) -> "StandardScaler":
         X = np.asarray(X, dtype=float)
-        self.mean_ = X.mean(axis=0)
-        self.scale_ = X.std(axis=0)
-        self.scale_[self.scale_ == 0] = 1.0
-        # A constant decimal column can acquire a tiny nonzero std from
-        # rounding its mean. Check the observed range without flattening
-        # columns that have a small but real variation.
-        self.scale_[np.ptp(X, axis=0) == 0] = 1.0
+        # Work in powers of two so summing large offsets and squaring tiny
+        # deviations cannot overflow or underflow at ordinary sample sizes.
+        _, exponent = np.frexp(np.max(np.abs(X), axis=0))
+        scaled = np.ldexp(X, -exponent)
+        center = scaled.mean(axis=0)
+        residual = scaled - center
+        # A mean between adjacent floats cannot be stored in one number.
+        correction = residual.mean(axis=0)
+        spread = residual.std(axis=0)
+        constant = np.all(X == X[0], axis=0)
+        self.mean_ = np.where(constant, X[0], np.ldexp(center, exponent))
+        self.scale_ = np.where(constant, 1.0, np.ldexp(spread, exponent))
+        self._exponent = np.where(constant, 0, exponent)
+        self._center = np.where(constant, X[0], center)
+        self._correction = np.where(constant, 0.0, correction)
+        self._spread = np.where(constant, 1.0, spread)
         return self
 
     def transform(self, X: np.ndarray) -> np.ndarray:
-        return (np.asarray(X, dtype=float) - self.mean_) / self.scale_
+        scaled = np.ldexp(np.asarray(X, dtype=float), -self._exponent)
+        return (scaled - self._center - self._correction) / self._spread
 
     def fit_transform(self, X: np.ndarray) -> np.ndarray:
         return self.fit(X).transform(X)
