@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ._targets import aligned_targets
+
 
 class LinearSVM:
     def __init__(self, lr: float = 0.01, n_iter: int = 1000, C: float = 1.0, seed: int = 0):
@@ -14,7 +16,7 @@ class LinearSVM:
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "LinearSVM":
         X = np.asarray(X, dtype=float)
-        y = np.asarray(y).reshape(-1)
+        y = aligned_targets(y, len(X))
         self.classes_ = np.unique(y)
         if self.classes_.size != 2:
             raise ValueError("LinearSVM needs exactly two classes in y")

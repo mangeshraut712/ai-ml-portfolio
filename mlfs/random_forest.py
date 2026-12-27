@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ._targets import aligned_targets
 from .decision_tree import DecisionTreeClassifier
 
 
@@ -25,7 +26,7 @@ class RandomForestClassifier:
     def fit(self, X: np.ndarray, y: np.ndarray) -> "RandomForestClassifier":
         rng = np.random.default_rng(self.seed)
         X = np.asarray(X, dtype=float)
-        y = np.asarray(y).reshape(-1)
+        y = aligned_targets(y, len(X))
         n, d = X.shape
         if self.max_features == "sqrt":
             k = max(1, int(np.sqrt(d)))
