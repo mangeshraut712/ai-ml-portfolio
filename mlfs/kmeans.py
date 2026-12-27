@@ -12,6 +12,11 @@ class KMeans:
         self.seed = seed
 
     def fit(self, X: np.ndarray) -> "KMeans":
+        """Seed from distinct observations, retaining all rows in centroid updates.
+
+        Raises ValueError before replacing a fitted model if fewer than
+        n_clusters distinct feature vectors are available.
+        """
         rng = np.random.default_rng(self.seed)
         X = np.asarray(X, dtype=float)
         if X.ndim != 2 or X.shape[1] == 0:
@@ -24,7 +29,12 @@ class KMeans:
             )
         if not np.all(np.isfinite(X)):
             raise ValueError("X must contain only finite feature values")
-        idx = rng.choice(len(X), size=self.n_clusters, replace=False)
+        # Distinct row indices can still hold identical feature vectors.
+        # Preserve input order for seeded runs and keep all samples in Lloyd updates.
+        _, first = np.unique(X, axis=0, return_index=True)
+        if self.n_clusters > len(first):
+            raise ValueError("n_clusters cannot exceed the number of distinct observations")
+        idx = rng.choice(np.sort(first), size=self.n_clusters, replace=False)
         self.centroids_ = X[idx].copy()
         for _ in range(self.n_iter):
             labels = self.predict(X)

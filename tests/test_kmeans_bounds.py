@@ -52,3 +52,26 @@ def test_kmeans_rejects_nonfinite_query_features(value):
     model = KMeans(n_clusters=2).fit([[0, 0], [10, 10]])
     with pytest.raises(ValueError, match="finite"):
         model.predict([[0, 0], [10, value]])
+
+
+@pytest.mark.parametrize("values", [[0, 1, 10, 10], [10, 10, 1, 0]])
+@pytest.mark.parametrize("steps", [1, 100])
+def test_repeated_rows_do_not_waste_initial_centers(values, steps):
+    X = np.array(values, dtype=float).reshape(-1, 1)
+    model = KMeans(n_clusters=3, n_iter=steps, seed=0).fit(X)
+    labels = model.predict(X)
+    assert np.unique(labels).size == 3
+    np.testing.assert_array_equal(model.centroids_[labels], X)
+
+
+def test_impossible_distinct_count_preserves_previous_fit():
+    model = KMeans(n_clusters=3).fit([[0, 1], [1, 0], [1, 1]])
+    before = model.centroids_.copy()
+    with pytest.raises(ValueError, match="distinct"):
+        model.fit([[0, 1], [0, 1], [1, 0], [1, 0]])
+    np.testing.assert_array_equal(model.centroids_, before)
+
+
+def test_duplicate_samples_keep_their_weight_in_updates():
+    model = KMeans(n_clusters=1, n_iter=1).fit([[0], [0], [9]])
+    np.testing.assert_allclose(model.centroids_, [[3]])
