@@ -33,6 +33,17 @@ def test_batch_gd_reaches_the_minimum_and_records_shrinking_gradients():
     assert all(later <= earlier + 1e-12 for earlier, later in pairwise(hist))
 
 
+@pytest.mark.parametrize(
+    "gradient", [lambda x: x, lambda x: x[:], lambda x: x.copy()], ids=["alias", "view", "copy"]
+)
+def test_batch_gd_records_norm_before_updating_a_shared_gradient(gradient):
+    start = np.array([3.0, 4.0])
+    result, history = batch_gd(gradient, start, lr=0.5, steps=3)
+    assert history == pytest.approx([5.0, 2.5, 1.25])
+    np.testing.assert_allclose(result, [0.375, 0.5])
+    np.testing.assert_array_equal(start, [3.0, 4.0])
+
+
 def test_batch_gd_diverges_when_the_step_is_too_large():
     # Stable only for lr < 2 / largest eigenvalue = 0.5
     _, hist = batch_gd(bowl_grad, np.zeros(2), lr=0.6, steps=50)
