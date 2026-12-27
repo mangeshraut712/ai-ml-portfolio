@@ -19,9 +19,14 @@ def benchmark(path, frame_ms=30):
         if frame_ms not in engine.VALID_FRAME_MS:
             raise ValueError("Use 10, 20 or 30 ms frames")
         size = audio.samplerate * frame_ms // 1000
-        for block in audio.blocks(blocksize=size, dtype="int16"):
+        # libsndfile does not scale floating-point WAVs when reading as int16.
+        floating = audio.subtype in {"FLOAT", "DOUBLE"}
+        dtype = "float32" if floating else "int16"
+        for block in audio.blocks(blocksize=size, dtype=dtype):
             if len(block) < size:
                 break
+            if floating:
+                block = np.clip(np.rint(block * 32768), -32768, 32767).astype(np.int16)
             pcm = block.tobytes()
             start = time.perf_counter_ns()
             engine.vad.is_speech(pcm, audio.samplerate)

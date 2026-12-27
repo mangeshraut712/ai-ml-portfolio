@@ -82,6 +82,10 @@ def energy_reference_flags(
     if n_frames == 0:
         return np.zeros(0, dtype=np.int8)
 
+    # Normalize signed PCM before squaring so the floor uses waveform units.
+    audio = np.asarray(audio)
+    if audio.dtype.kind == "i":
+        audio = audio.astype(np.float64) / -int(np.iinfo(audio.dtype).min)
     energies = np.array(
         [
             float(np.sqrt(np.mean(audio[i * frame_len : (i + 1) * frame_len] ** 2)))
