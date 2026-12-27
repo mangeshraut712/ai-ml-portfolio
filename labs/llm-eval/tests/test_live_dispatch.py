@@ -122,3 +122,24 @@ def test_live_failure_falls_back_to_the_stub(monkeypatch, capsys):
     assert result.mode == "stub"
     assert result.answer.startswith("Saaras is Sarvam's speech-to-text")
     assert "live openai failed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("provider", ["google", "gemma"])
+@pytest.mark.parametrize("usage, expected", [
+    ({"promptTokenCount": 71, "candidatesTokenCount": 13}, (71, 13)),
+    ({"promptTokenCount": 0}, (0, 2)),
+    ({"candidatesTokenCount": 0}, (3, 0)),
+    ({"promptTokenCount": -1, "candidatesTokenCount": 7}, (3, 7)),
+    ({"promptTokenCount": 5, "candidatesTokenCount": True}, (5, 2)),
+    ({"promptTokenCount": "unknown", "candidatesTokenCount": 1.5}, (3, 2)),
+    (None, (3, 2)),
+    ([], (3, 2)),
+])
+def test_google_usage_counts_override_estimates_independently(calls, provider, usage, expected):
+    _, replies = calls
+    replies["https://generativelanguage.googleapis.com"] = {
+        "candidates": [{"content": {"parts": [{"text": "Yes indeed"}]}}],
+        "usageMetadata": usage,
+    }
+    result = generate.live_generate(provider, "fixture", "Is it true?")
+    assert result == ("Yes indeed", *expected)

@@ -231,7 +231,20 @@ def _live_google(api_key: str, model: str, prompt: str) -> tuple[str, int, int]:
     if cands:
         parts = (cands[0].get("content") or {}).get("parts") or []
         text = "".join(p.get("text", "") for p in parts).strip()
-    return text or "I don't know", _estimate_tokens(prompt), _estimate_tokens(text)
+    usage = data.get("usageMetadata")
+
+    def count(field: str, fallback: str) -> int:
+        value = usage.get(field) if isinstance(usage, dict) else None
+        # JSON booleans are not token counts, but a reported zero is valid.
+        if type(value) is int and value >= 0:
+            return value
+        return _estimate_tokens(fallback)
+
+    return (
+        text or "I don't know",
+        count("promptTokenCount", prompt),
+        count("candidatesTokenCount", text),
+    )
 
 
 def _live_sarvam(api_key: str, model: str, prompt: str) -> tuple[str, int, int]:
