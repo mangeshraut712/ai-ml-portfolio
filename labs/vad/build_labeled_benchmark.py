@@ -110,7 +110,10 @@ def main() -> int:
         )
         return 1
 
-    out_dir = args.out_dir
+    # Manifest paths are resolved against the checkout by evaluate_against_labels.
+    out_dir = args.out_dir.resolve()
+    if args.n_synthetic > 0 and not out_dir.is_relative_to(REPO_ROOT):
+        parser.error("--out-dir must be inside the repository for synthetic clips")
     synth_dir = out_dir / "synthetic"
     synth_dir.mkdir(parents=True, exist_ok=True)
 

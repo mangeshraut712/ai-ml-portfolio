@@ -278,3 +278,45 @@ def test_four_of_nineteen_agreement_json_and_text_rounding(tmp_path, capsys, mon
         text = capsys.readouterr().out
         assert "0.211" in text
         assert "0.210" not in text
+
+
+@pytest.mark.parametrize("relative", [True, False])
+def test_benchmark_manifest_paths_are_repo_relative(tmp_path, monkeypatch, relative):
+    import build_labeled_benchmark as builder
+
+    root = tmp_path / "project"
+    samples = root / "samples"
+    samples.mkdir(parents=True)
+    for index in range(5):
+        sf.write(samples / f"{index}.wav", np.zeros(32000), builder.SR)
+    monkeypatch.setattr(builder, "REPO_ROOT", root)
+    monkeypatch.setattr(builder, "SAMPLE_DIR", samples)
+    monkeypatch.chdir(samples)
+    output = Path("../results") if relative else root / "results"
+    monkeypatch.setattr(sys, "argv", ["builder", "--out-dir", str(output), "--n-synthetic", "2"])
+
+    assert builder.main() == 0
+    records = json.loads((root / "results/ground_truth.json").read_text())["records"]
+    assert len(records) == 7
+    assert records[0]["path"] == str(Path("results/synthetic/synth_001.wav"))
+    for record in records:
+        assert not Path(record["path"]).is_absolute()
+        assert (root / record["path"]).is_file()
+
+
+def test_benchmark_rejects_unrepresentable_output_before_writing(tmp_path, monkeypatch, capsys):
+    import build_labeled_benchmark as builder
+
+    root = tmp_path / "project"
+    root.mkdir()
+    for index in range(5):
+        sf.write(root / f"{index}.wav", np.zeros(32000), builder.SR)
+    output = tmp_path / "outside"
+    monkeypatch.setattr(builder, "REPO_ROOT", root)
+    monkeypatch.setattr(builder, "SAMPLE_DIR", root)
+    monkeypatch.setattr(sys, "argv", ["builder", "--out-dir", str(output), "--n-synthetic", "1"])
+    with pytest.raises(SystemExit) as exc:
+        builder.main()
+    assert exc.value.code == 2
+    assert "--out-dir" in capsys.readouterr().err
+    assert not output.exists()
