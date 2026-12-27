@@ -15,7 +15,12 @@ class GaussianNB:
         means, variances, priors = {}, {}, {}
         for c in classes:
             Xc = X[y == c]
-            means[c], variances[c] = self._moments(Xc)
+            # Compute a flat feature as one column, preserving scalar fitted moments.
+            if Xc.ndim == 1:
+                mean, var = self._moments(Xc[:, None])
+                means[c], variances[c] = mean[0], var[0]
+            else:
+                means[c], variances[c] = self._moments(Xc)
             priors[c] = len(Xc) / len(X)
         self.classes_ = classes
         self.mean_, self.var_, self.priors_ = means, variances, priors

@@ -66,3 +66,16 @@ def test_constant_column_has_no_effect_with_unequal_class_sizes(constant):
         assert model.mean_[label][0] == constant
         assert model.var_[label][0] == 1e-9
     assert model.predict([[constant, 0], [constant, 11]]).tolist() == ["a", "b"]
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e154])
+def test_flat_single_feature_matches_column_input(scale: float) -> None:
+    values = np.array([-1.0, 1.0, -3.0, 3.0]) * scale / 3
+    labels = np.array(["narrow", "narrow", "wide", "wide"])
+    column = GaussianNB().fit(values[:, None], labels)
+    flat = GaussianNB().fit(values, labels)
+    np.testing.assert_array_equal(flat.predict(values), column.predict(values[:, None]))
+    for label in flat.classes_:
+        assert np.isscalar(flat.mean_[label]) and np.isscalar(flat.var_[label])
+        np.testing.assert_allclose(flat.mean_[label], column.mean_[label][0])
+        np.testing.assert_allclose(flat.var_[label], column.var_[label][0])
