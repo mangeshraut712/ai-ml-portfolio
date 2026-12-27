@@ -25,6 +25,11 @@ class GaussianNB:
     def _moments(X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         with np.errstate(over="ignore", invalid="ignore"):
             mean, var = X.mean(axis=0), X.var(axis=0)
+            # Summing repeated large values can round the mean away from
+            # the sole observed value and create a false class difference.
+            constant = np.all(X == X[0], axis=0)
+            mean[constant] = X[0, constant]
+            var[constant] = 0.0
             # A sum of squares can overflow even when its average fits.
             # Rescale only affected columns by exact powers of two.
             retry = ~np.isfinite(mean) | ~np.isfinite(var)

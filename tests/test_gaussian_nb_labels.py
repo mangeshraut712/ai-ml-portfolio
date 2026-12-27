@@ -56,3 +56,13 @@ def test_unrepresentable_variance_does_not_replace_a_fitted_classifier():
     with pytest.raises(FloatingPointError, match="variance"):
         model.fit([[-1e200], [1e200]], ["other", "other"])
     assert model.predict([[0]]).tolist() == ["first"]
+
+
+@pytest.mark.parametrize("constant", [1e160, 1e308])
+def test_constant_column_has_no_effect_with_unequal_class_sizes(constant):
+    X = [[constant, k % 2] for k in range(7)] + [[constant, 10], [constant, 11]]
+    model = GaussianNB().fit(X, ["a"] * 7 + ["b"] * 2)
+    for label in model.classes_:
+        assert model.mean_[label][0] == constant
+        assert model.var_[label][0] == 1e-9
+    assert model.predict([[constant, 0], [constant, 11]]).tolist() == ["a", "b"]
