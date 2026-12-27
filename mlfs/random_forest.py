@@ -8,6 +8,12 @@ from .decision_tree import DecisionTreeClassifier
 
 
 class RandomForestClassifier:
+    """Sample one feature subset per tree.
+
+    max_features accepts "sqrt", None for all columns, or an integer
+    between one and the number of input columns, inclusive.
+    """
+
     def __init__(
         self,
         n_estimators: int = 10,
@@ -27,12 +33,21 @@ class RandomForestClassifier:
         X = np.asarray(X, dtype=float)
         y = np.asarray(y).reshape(-1)
         n, d = X.shape
-        if self.max_features == "sqrt":
+        if d == 0:
+            raise ValueError("X must have at least one feature")
+        budget = self.max_features
+        if isinstance(budget, str) and budget == "sqrt":
             k = max(1, int(np.sqrt(d)))
-        elif self.max_features is None:
+        elif budget is None:
             k = d
+        elif (
+            isinstance(budget, (int, np.integer))
+            and not isinstance(budget, bool)
+            and 1 <= budget <= d
+        ):
+            k = int(budget)
         else:
-            k = int(self.max_features)
+            raise ValueError(f'max_features must be "sqrt", None, or an integer from 1 to {d}')
 
         self.trees_, self.feat_idx_ = [], []
         for _ in range(self.n_estimators):
