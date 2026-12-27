@@ -5,6 +5,15 @@ Interview-grade **benchmarking / experimentation / evaluation** harness inside t
 Closes the portfolio gap the VAD challenge does not cover: RAG retrieval quality,
 faithfulness, hallucination traps, latency/cost, prompt A/B, and multi-model comparison.
 
+## FAQ index settings
+
+The baseline uses TF-IDF and assigns one document ID per Markdown FAQ section.
+The gold answers reference those IDs, so changing chunk boundaries would invalidate
+the comparison. Remove `chunk_size` and `chunk_overlap` from older copies of
+`configs/experiments/baseline_rag.yaml`. Keep `embedder` set to `tfidf`.
+Set both depths to positive integers. Retrieval depth (`top_k`) cannot exceed
+the number of FAQ sections. Reranking depth (`rerank_k`) cannot exceed `top_k`.
+
 ## Why this lives here
 
 Yes — this cookbook is a valid home. Keep product demos under `examples/` and put
