@@ -19,7 +19,11 @@ def softmax(x: np.ndarray, axis: int = -1) -> np.ndarray:
 def scaled_dot_product_attention(
     Q: np.ndarray, K: np.ndarray, V: np.ndarray, mask: np.ndarray | None = None
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Q,K,V: (batch, seq, d). Returns (output, weights)."""
+    """Q,K,V: (batch, seq, d). Returns (output, weights).
+
+    Nonfinite value vectors are allowed only at keys masked from every
+    query in their batch. A visible nonfinite value raises ValueError.
+    """
     # Integer products can overflow fixed-width accumulators, but converting
     # large integers before a cancelling sum also loses low-order bits.
     integers = Q.dtype.kind in "iu" and K.dtype.kind in "iu"
@@ -37,6 +41,16 @@ def scaled_dot_product_attention(
     weights = softmax(scores, axis=-1)
     # A fully masked query becomes 0/0 after softmax; do not attend to any key.
     weights = np.nan_to_num(weights, nan=0.0, posinf=0.0, neginf=0.0)
+    # A zero weight still multiplies NaN or infinity in a dense product.
+    # Only discard padding hidden from every query in its batch.
+    finite = np.isfinite(V)
+    if not finite.all():
+        if mask is None:
+            raise ValueError("V must be finite at visible keys")
+        visible_keys = np.broadcast_to(mask, weights.shape).any(axis=-2)
+        if np.any(visible_keys & ~finite.all(axis=-1)):
+            raise ValueError("V must be finite at visible keys")
+        V = np.where(finite, V, 0)
     return weights @ V, weights
 
 
