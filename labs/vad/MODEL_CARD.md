@@ -37,6 +37,7 @@ for local comparison only; it is **not** part of the gate.
   `snr_db` set.
 - **Soft labels (real samples):** energy-reference flags (`metrics.energy_reference_flags`)
   over the real WAVs — a secondary, weaker reference.
+- Evaluation checks binary flags before conversion. A one-frame tail difference is tolerated. Larger mismatches stop scoring and identify the record.
 - Labels live in `sample_data/vad_labeled/ground_truth.json`.
 
 ## Evaluation
