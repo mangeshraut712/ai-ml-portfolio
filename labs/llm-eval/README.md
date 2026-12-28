@@ -71,6 +71,13 @@ labs/llm-eval/
 | p50/p95 latency | Measured retrieval, reranking, prompt assembly and generation. Excludes scoring and simulated stub delays. |
 | $/1k queries | Token pricing × usage |
 
+## Reading prompt A/B scores
+
+Each prompt reports its own live and stub sample counts. The scores include
+all answers for that prompt. If either prompt is mixed, different fallback
+rates can explain a score difference. Compare the counts before attributing
+a difference to the wording of a prompt.
+
 ## Model comparison matrix
 
 The Mode column shows how each provider's answers were generated. A `live`

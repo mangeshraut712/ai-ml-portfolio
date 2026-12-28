@@ -18,14 +18,24 @@
   },
   "prompt_ab": {
     "concise": {
+      "mode": "stub",
+      "mode_counts": {
+        "live": 0,
+        "stub": 40
+      },
       "mean_token_f1": 0.3901030953212943,
       "mean_faithfulness": 0.8586568986568986,
-      "p95_latency_ms": 0.5114461480843602
+      "p95_latency_ms": 0.6641869000304723
     },
     "verbose": {
+      "mode": "stub",
+      "mode_counts": {
+        "live": 0,
+        "stub": 40
+      },
       "mean_token_f1": 0.3761969758559643,
       "mean_faithfulness": 0.8186568986568986,
-      "p95_latency_ms": 0.569429500865226
+      "p95_latency_ms": 0.44516074922285015
     }
   },
   "hallucination_rate_adversarial": 0.0,
@@ -45,9 +55,9 @@
       "model": "gpt-4o-mini",
       "mean_token_f1": 0.4014,
       "mean_faithfulness": 0.8937,
-      "p50_latency_ms": 0.41,
-      "p95_latency_ms": 0.62,
-      "batch_wall_ms": 19.6,
+      "p50_latency_ms": 0.44,
+      "p95_latency_ms": 0.58,
+      "batch_wall_ms": 21.07,
       "est_cost_usd_for_gold_set": 0.000901,
       "est_cost_usd_per_1k_queries": 0.0225,
       "mode": "stub"
@@ -57,9 +67,9 @@
       "model": "claude-3-5-haiku-latest",
       "mean_token_f1": 0.3904,
       "mean_faithfulness": 0.8187,
-      "p50_latency_ms": 0.41,
-      "p95_latency_ms": 0.48,
-      "batch_wall_ms": 19.3,
+      "p50_latency_ms": 0.42,
+      "p95_latency_ms": 0.44,
+      "batch_wall_ms": 19.16,
       "est_cost_usd_for_gold_set": 0.005134,
       "est_cost_usd_per_1k_queries": 0.1283,
       "mode": "stub"
@@ -69,9 +79,9 @@
       "model": "gemini-2.0-flash",
       "mean_token_f1": 0.4014,
       "mean_faithfulness": 0.8937,
-      "p50_latency_ms": 0.42,
-      "p95_latency_ms": 0.51,
-      "batch_wall_ms": 20.15,
+      "p50_latency_ms": 0.45,
+      "p95_latency_ms": 0.63,
+      "batch_wall_ms": 21.94,
       "est_cost_usd_for_gold_set": 0.000601,
       "est_cost_usd_per_1k_queries": 0.015,
       "mode": "stub"
@@ -81,9 +91,9 @@
       "model": "qwen-plus",
       "mean_token_f1": 0.3904,
       "mean_faithfulness": 0.8187,
-      "p50_latency_ms": 0.41,
-      "p95_latency_ms": 0.59,
-      "batch_wall_ms": 20.03,
+      "p50_latency_ms": 0.42,
+      "p95_latency_ms": 0.51,
+      "batch_wall_ms": 19.93,
       "est_cost_usd_for_gold_set": 0.002272,
       "est_cost_usd_per_1k_queries": 0.0568,
       "mode": "stub"
@@ -93,9 +103,9 @@
       "model": "gemma-2-9b-it",
       "mean_token_f1": 0.4014,
       "mean_faithfulness": 0.8937,
-      "p50_latency_ms": 0.4,
-      "p95_latency_ms": 0.65,
-      "batch_wall_ms": 19.18,
+      "p50_latency_ms": 0.41,
+      "p95_latency_ms": 0.44,
+      "batch_wall_ms": 18.83,
       "est_cost_usd_for_gold_set": 0.0,
       "est_cost_usd_per_1k_queries": 0.0,
       "mode": "stub"
@@ -105,9 +115,9 @@
       "model": "deepseek-chat",
       "mean_token_f1": 0.378,
       "mean_faithfulness": 0.8137,
-      "p50_latency_ms": 0.42,
-      "p95_latency_ms": 0.62,
-      "batch_wall_ms": 20.27,
+      "p50_latency_ms": 0.43,
+      "p95_latency_ms": 0.68,
+      "batch_wall_ms": 20.69,
       "est_cost_usd_for_gold_set": 0.000743,
       "est_cost_usd_per_1k_queries": 0.0186,
       "mode": "stub"
@@ -117,9 +127,9 @@
       "model": "sarvam-m",
       "mean_token_f1": 0.3901,
       "mean_faithfulness": 0.8587,
-      "p50_latency_ms": 0.4,
-      "p95_latency_ms": 0.53,
-      "batch_wall_ms": 19.34,
+      "p50_latency_ms": 0.43,
+      "p95_latency_ms": 0.65,
+      "batch_wall_ms": 21.07,
       "est_cost_usd_for_gold_set": 0.002855,
       "est_cost_usd_per_1k_queries": 0.0714,
       "mode": "stub"
