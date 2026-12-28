@@ -12,6 +12,14 @@ def sigmoid(z: np.ndarray) -> np.ndarray:
     return 1.0 / (1.0 + np.exp(-z))
 
 
+def _probabilities(X: np.ndarray, weights: np.ndarray) -> np.ndarray:
+    scores = X @ weights
+    # Some BLAS backends return infinity without raising. Check before clipping.
+    if not np.isfinite(scores).all():
+        raise FloatingPointError("Nonfinite logistic regression score")
+    return sigmoid(scores)
+
+
 class LogisticRegression:
     def __init__(
         self,
@@ -27,7 +35,12 @@ class LogisticRegression:
         self.l2 = l2
         self.fit_intercept = fit_intercept
 
-    def _add_intercept(self, X: np.ndarray) -> np.ndarray:
+    def _design_matrix(self, X: np.ndarray) -> np.ndarray:
+        X = np.asarray(X, dtype=float)
+        if X.ndim != 2:
+            raise ValueError("Expected a two-dimensional feature matrix")
+        if not np.isfinite(X).all():
+            raise ValueError("Expected finite feature values")
         if not self.fit_intercept:
             return X
         return np.c_[np.ones(len(X)), X]
@@ -37,26 +50,28 @@ class LogisticRegression:
 
         Predictions retain the original labels. The larger label is positive.
         """
-        X = np.asarray(X, dtype=float)
-        if X.ndim != 2:
-            raise ValueError("Expected a two-dimensional feature matrix")
-        Xb = self._add_intercept(X)
-        self.classes_, y = encode_binary_targets(y, len(Xb))
-        self.w_ = np.zeros(Xb.shape[1])
+        Xb = self._design_matrix(X)
         n = len(Xb)
-        for _ in range(self.n_iter):
-            p = sigmoid(Xb @ self.w_)
-            grad = (Xb.T @ (p - y)) / n
-            reg = self.l2 * self.w_ + self.l1 * np.sign(self.w_)
-            if self.fit_intercept:
-                reg[0] = 0.0
-            self.w_ -= self.lr * (grad + reg)
+        classes, y = encode_binary_targets(y, n)
+        weights = np.zeros(Xb.shape[1])
+        with np.errstate(over="raise", invalid="raise"):
+            for _ in range(self.n_iter):
+                p = _probabilities(Xb, weights)
+                grad = (Xb.T @ (p - y)) / n
+                reg = self.l2 * weights + self.l1 * np.sign(weights)
+                if self.fit_intercept:
+                    reg[0] = 0.0
+                weights -= self.lr * (grad + reg)
+        if not np.isfinite(weights).all():
+            raise FloatingPointError("Logistic regression diverged during training")
+        self.classes_, self.w_ = classes, weights
         return self
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
         """Probability of the higher class label, classes_[1]."""
-        Xb = self._add_intercept(np.asarray(X, dtype=float))
-        return sigmoid(Xb @ self.w_)
+        Xb = self._design_matrix(X)
+        with np.errstate(over="raise", invalid="raise"):
+            return _probabilities(Xb, self.w_)
 
     def predict(self, X: np.ndarray) -> np.ndarray:
         return self.classes_[(self.predict_proba(X) >= 0.5).astype(int)]
