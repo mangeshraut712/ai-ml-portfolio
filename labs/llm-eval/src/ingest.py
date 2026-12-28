@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,3 +33,25 @@ def load_corpus(corpus_path: Path) -> list[Document]:
         docs.append(Document(doc_id=f"doc_{idx}", title=title, text=f"{title}. {body}"))
         idx += 1
     return docs
+
+
+def load_qa(path: Path, docs: list[Document]) -> list[dict]:
+    """Validate answerable questions against this run's corpus before scoring."""
+    known = {doc.doc_id for doc in docs}
+    rows = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        item = json.loads(line)
+        if not isinstance(item, dict):
+            raise ValueError(f"{path.name}:{number} expected a QA object")
+        refs = item.get("relevant_doc_ids")
+        if not isinstance(refs, list) or not refs or any(
+            not isinstance(ref, str) or ref not in known for ref in refs
+        ):
+            raise ValueError(
+                f"{path.name}:{number} {item.get('id', '?')} requires nonempty "
+                "relevant_doc_ids pointing to existing FAQ passages"
+            )
+        rows.append(item)
+    return rows

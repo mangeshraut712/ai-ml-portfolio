@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import json
 
 from eval_metrics.retrieval import mrr, ndcg_at_k, recall_at_k
-from ingest import load_corpus
+from ingest import load_corpus, load_qa
 from paths import CORPUS_DIR, GOLD_DIR
 from rerank import BM25Reranker
 from retrieve import TfidfRetriever
@@ -26,10 +25,7 @@ def compare(k: int, candidates: int = 5) -> list[dict]:
     retriever = TfidfRetriever(docs)
     reranker = BM25Reranker(docs)
     rows = []
-    for line in (GOLD_DIR / "qa.jsonl").read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        item = json.loads(line)
+    for item in load_qa(GOLD_DIR / "qa.jsonl", docs):
         question, relevant = item["question"], item["relevant_doc_ids"]
         hits = retriever.search(question, top_k=candidates)
         before = [h.doc_id for h in hits[:k]]

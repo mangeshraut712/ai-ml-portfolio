@@ -27,7 +27,7 @@ from eval_metrics.retrieval import (  # noqa: E402
     recall_at_k,
 )
 from generate import generate_answer  # noqa: E402
-from ingest import load_corpus  # noqa: E402
+from ingest import load_corpus, load_qa  # noqa: E402
 from paths import CONFIG_DIR, CORPUS_DIR, GOLD_DIR, REPORT_DIR  # noqa: E402
 from rerank import BM25Reranker  # noqa: E402
 from retrieve import TfidfRetriever  # noqa: E402
@@ -83,7 +83,9 @@ def main() -> int:
 
     pricing = yaml.safe_load((CONFIG_DIR / "pricing.yaml").read_text())
 
-    gold = load_jsonl(GOLD_DIR / "qa.jsonl")
+    gold = load_qa(GOLD_DIR / "qa.jsonl", docs)
+    if not gold:
+        raise ValueError("qa.jsonl must contain at least one answerable question")
     adv = load_jsonl(GOLD_DIR / "adversarial.jsonl")
 
     # --- Retrieval + rerank ---
