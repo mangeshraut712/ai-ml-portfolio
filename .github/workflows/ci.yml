@@ -42,7 +42,7 @@ jobs:
           PYTHONPATH=. python -m mlfs.demos.run_all
 
       - name: VAD unit tests
-        run: python -m pytest labs/vad/test_vad_pipeline.py -q
+        run: python -m pytest labs/vad -q
 
       - name: LLM eval tests + smoke (stub only)
         env:

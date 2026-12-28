@@ -27,7 +27,7 @@ test-mlfs:
 	$(PY) -m pytest tests -q
 
 test: test-mlfs lab-llm-eval-test
-	$(PY) -m pytest labs/vad/test_vad_pipeline.py -q
+	$(PY) -m pytest labs/vad -q
 
 demo:
 	PYTHONPATH=. $(PY) -m mlfs.demos.run_all
