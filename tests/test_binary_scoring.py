@@ -65,3 +65,18 @@ def test_unsigned_maximum_is_not_a_signed_negative_label(dtype):
 def test_object_labels_are_not_coerced_to_binary(invalid):
     with pytest.raises(ValueError, match="binary"):
         brier_score(np.array([0, invalid], dtype=object), [0, 1])
+
+
+@pytest.mark.parametrize("invalid", [-0.1, 1.1, np.nan, np.inf, -np.inf])
+def test_brier_requires_probabilities(invalid):
+    with pytest.raises(ValueError, match="finite probabilities"):
+        brier_score([0, 1], [invalid, 1.0])
+
+
+@pytest.mark.parametrize(("n_bins", "index"), [(3, 1), (10, 3), (10, 6), (10, 7), (20, 17)])
+def test_ece_assigns_decimal_edges_to_the_upper_bin(n_bins, index):
+    edge = index / n_bins
+    lower = np.nextafter(edge, 0.0)
+    upper = np.nextafter(edge, 1.0)
+    assert expected_calibration_error([0, 1], [lower, edge], n_bins) == pytest.approx(0.5)
+    assert expected_calibration_error([0, 1], [edge, upper], n_bins) == pytest.approx(abs(0.5 - edge))
