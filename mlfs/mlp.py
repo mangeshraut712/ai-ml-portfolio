@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ._targets import aligned_targets
+
 
 def relu(z: np.ndarray) -> np.ndarray:
     return np.maximum(0.0, z)
@@ -37,7 +39,7 @@ class MLPClassifier:
     def fit(self, X: np.ndarray, y: np.ndarray) -> "MLPClassifier":
         rng = np.random.default_rng(self.seed)
         X = np.asarray(X, dtype=float)
-        y = np.asarray(y).reshape(-1)
+        y = aligned_targets(y, len(X))
         n, d = X.shape
         classes = np.unique(y)
         self.classes_ = classes

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ._targets import encode_binary_targets
 from .decision_tree import DecisionTreeClassifier
 
 
@@ -30,8 +31,14 @@ class GradientBoostingBinary:
         self.init_ = 0.0
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "GradientBoostingBinary":
+        """Fit two finite numeric classes from a vector or single-column target.
+
+        Predictions retain the original labels. The larger label is positive.
+        """
         X = np.asarray(X, dtype=float)
-        y = np.asarray(y, dtype=float).reshape(-1)
+        if X.ndim != 2:
+            raise ValueError("Expected a two-dimensional feature matrix")
+        self.classes_, y = encode_binary_targets(y, len(X))
         # start from log-odds prior
         p = np.clip(y.mean(), 1e-5, 1 - 1e-5)
         self.init_ = float(np.log(p / (1 - p)))
@@ -65,8 +72,9 @@ class GradientBoostingBinary:
         return F
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        """Probability of the higher class label, classes_[1]."""
         z = self.decision_function(X)
         return 1 / (1 + np.exp(-z))
 
     def predict(self, X: np.ndarray) -> np.ndarray:
-        return (self.predict_proba(X) >= 0.5).astype(int)
+        return self.classes_[(self.predict_proba(X) >= 0.5).astype(int)]

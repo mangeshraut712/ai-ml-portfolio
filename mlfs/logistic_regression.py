@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ._targets import encode_binary_targets
+
 
 def sigmoid(z: np.ndarray) -> np.ndarray:
     z = np.clip(z, -500, 500)
@@ -31,8 +33,15 @@ class LogisticRegression:
         return np.c_[np.ones(len(X)), X]
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "LogisticRegression":
-        Xb = self._add_intercept(np.asarray(X, dtype=float))
-        y = np.asarray(y, dtype=float).reshape(-1)
+        """Fit two finite numeric classes from a vector or single-column target.
+
+        Predictions retain the original labels. The larger label is positive.
+        """
+        X = np.asarray(X, dtype=float)
+        if X.ndim != 2:
+            raise ValueError("Expected a two-dimensional feature matrix")
+        Xb = self._add_intercept(X)
+        self.classes_, y = encode_binary_targets(y, len(Xb))
         self.w_ = np.zeros(Xb.shape[1])
         n = len(Xb)
         for _ in range(self.n_iter):
@@ -45,8 +54,9 @@ class LogisticRegression:
         return self
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        """Probability of the higher class label, classes_[1]."""
         Xb = self._add_intercept(np.asarray(X, dtype=float))
         return sigmoid(Xb @ self.w_)
 
     def predict(self, X: np.ndarray) -> np.ndarray:
-        return (self.predict_proba(X) >= 0.5).astype(int)
+        return self.classes_[(self.predict_proba(X) >= 0.5).astype(int)]
