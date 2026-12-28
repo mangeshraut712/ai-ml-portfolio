@@ -30,10 +30,14 @@ class BM25Reranker:
 
         # Rank fusion: reciprocal rank of TF-IDF list + BM25 score normalization
         fused: list[tuple[float, SearchHit]] = []
-        max_bm = max((bm_map.get(h.doc_id, 0.0) for h in hits), default=1.0) or 1.0
+        # Division by a negative maximum reverses the BM25 ordering.
+        # Keep the original zero baseline unless a candidate scores below zero.
+        candidates = [bm_map.get(hit.doc_id, 0.0) for hit in hits]
+        low, high = min(candidates), max(candidates)
+        baseline = min(0.0, low)
         for rank, hit in enumerate(hits, start=1):
             rr = 1.0 / rank
-            bm = bm_map.get(hit.doc_id, 0.0) / max_bm
+            bm = (candidates[rank - 1] - baseline) / (high - baseline) if high > low else 0.0
             score = 0.6 * rr + 0.4 * bm
             fused.append((score, hit))
         fused.sort(key=lambda x: -x[0])
