@@ -207,9 +207,18 @@ def test_samples_by_channels_matches_file(tmp_path, denoise, monkeypatch, subtyp
     np.testing.assert_array_equal(result.speech_flags, expected.speech_flags)
 
 
-@pytest.mark.parametrize("shape", [(160, 0), (160, 2, 1)])
-def test_invalid_waveform_layout(shape):
-    with pytest.raises(ValueError, match="channels"):
+def test_unsigned_pcm_is_centered_before_downmix():
+    stereo = np.tile(np.array([[128, 128], [0, 0], [255, 255], [0, 128]], dtype=np.uint8), (1200, 1))
+    result = VADPipeline().process_array(stereo, denoise=False)
+    np.testing.assert_allclose(result.clean_audio, np.tile([0, -1, 127 / 128, -0.5], 1200))
+
+
+@pytest.mark.parametrize(("shape", "message"), [
+    ((160, 0), "at least one channel"),
+    ((160, 2, 1), "3 dimensions"),
+])
+def test_invalid_waveform_layout(shape, message):
+    with pytest.raises(ValueError, match=message):
         VADPipeline().process_array(np.zeros(shape), denoise=False)
 
 

@@ -6,7 +6,7 @@ Last updated: 2026-09-17. Numbers below are the ones reproduced by
 ## What it does
 
 Frame-level voice activity detection on 16 kHz mono PCM. The pipeline accepts WAV files
-or normalized floating-point and signed PCM arrays. For arrays, pass mono
+or normalized floating-point and signed or unsigned PCM arrays. Unsigned samples are centered at the midpoint (128 for uint8). For arrays, pass mono
 samples or one row per sample with channels in columns. The pipeline averages
 channels before denoising. The raw frame benchmark requires a mono file.
 Output: a boolean speech flag per 30 ms frame plus merged speech segments.

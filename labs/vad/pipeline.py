@@ -65,14 +65,19 @@ class VADPipeline:
     ) -> VADResult:
         """Run VAD on mono samples or a (samples, channels) waveform."""
         audio = np.asarray(audio)
-        if audio.dtype.kind == "i":
+        if audio.ndim not in (1, 2):
+            raise ValueError(f"Expected mono samples or (samples, channels), got {audio.ndim} dimensions")
+        if audio.ndim == 2 and audio.shape[1] == 0:
+            raise ValueError("Expected at least one channel")
+        if audio.dtype.kind == "u":
+            midpoint = float(1 << (np.iinfo(audio.dtype).bits - 1))
+            audio = (audio.astype(np.float32) - midpoint) / midpoint
+        elif audio.dtype.kind == "i":
             audio = audio.astype(np.float32) / float(-int(np.iinfo(audio.dtype).min))
         else:
             audio = audio.astype(np.float32, copy=False)
-        if audio.ndim == 2 and audio.shape[1] > 0:
+        if audio.ndim == 2:
             audio = audio.mean(axis=1)
-        elif audio.ndim != 1:
-            raise ValueError("Expected mono samples or (samples, channels) with at least one channel")
         sr = sample_rate or self.sr
         if denoise:
             clean_audio = self.denoiser.remove_noise_array(audio)
