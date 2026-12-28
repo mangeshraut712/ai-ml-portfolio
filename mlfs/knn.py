@@ -16,10 +16,10 @@ class KNNClassifier:
     def fit(self, X: np.ndarray, y: np.ndarray) -> "KNNClassifier":
         """Store a snapshot of the training rows and their class labels."""
         X = np.asarray(X, dtype=float)
+        if not X.size:
+            raise ValueError("Training data must not be empty")
         if X.ndim != 2:
             raise ValueError("X must be a 2-dimensional array")
-        if not X.size:
-            raise ValueError("Training requires at least one sample and one feature")
         y = aligned_targets(y, len(X))
         if not np.all(np.isfinite(X)):
             raise ValueError("X must contain only finite feature values")
