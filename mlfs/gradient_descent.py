@@ -11,12 +11,14 @@ def batch_gd(
     lr: float = 0.1,
     steps: int = 100,
 ) -> tuple[np.ndarray, list[float]]:
+    """Return the final point and the gradient norm before each update."""
     x = x0.astype(float).copy()
     hist = []
     for _ in range(steps):
         g = grad_fn(x)
-        x -= lr * g
+        # A gradient can share storage with x, so measure it before the update.
         hist.append(float(np.linalg.norm(g)))
+        x -= lr * g
     return x, hist
 
 
