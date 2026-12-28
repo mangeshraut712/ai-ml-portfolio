@@ -41,13 +41,16 @@ def list_samples() -> list[Path]:
 def plot_timeline(
     audio: np.ndarray, sr: int, flags: np.ndarray, frame_ms: int, title: str
 ):
-    times = np.arange(len(flags)) * (frame_ms / 1000.0)
+    edges = np.arange(len(flags) + 1) * (frame_ms / 1000.0)
     audio_t = np.arange(len(audio)) / sr
     fig, axes = plt.subplots(2, 1, figsize=(11, 4.5), sharex=True)
     axes[0].plot(audio_t, audio, linewidth=0.55, color="#1f4e5f")
     axes[0].set_ylabel("Amplitude")
     axes[0].set_title(title)
-    axes[1].fill_between(times, flags, step="pre", alpha=0.75, color="#c45c26")
+    # Each flag covers [edges[i], edges[i + 1]), including the last frame.
+    axes[1].fill_between(
+        edges, np.append(flags, 0), step="post", alpha=0.75, color="#c45c26"
+    )
     axes[1].set_ylim(-0.1, 1.1)
     axes[1].set_ylabel("Speech")
     axes[1].set_xlabel("Time (s)")
