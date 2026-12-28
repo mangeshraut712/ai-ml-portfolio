@@ -249,6 +249,36 @@ def test_segments_to_flags_boundary_aligned_end_does_not_spill():
     assert flags[200] == 1 and flags[239] == 1 and flags[240] == 0
 
 
+def test_pcm_energy_matches_normalized_waveform():
+    audio = np.zeros(4800, dtype=np.int16)
+    audio[1440:3360] = np.tile([8192, -8192], 960)
+    expected = [0] * 3 + [1] * 4 + [0] * 3
+    for samples in (audio, audio.astype(np.float32) / 32768):
+        np.testing.assert_array_equal(energy_reference_flags(samples, 16000), expected)
+
+
+@pytest.mark.parametrize("subtype", ["PCM_16", "FLOAT", "DOUBLE"])
+def test_benchmark_preserves_signal_amplitude(tmp_path, monkeypatch, subtype):
+    from frame_benchmark import benchmark
+    from vad_engine import webrtcvad
+
+    observed = []
+    original = webrtcvad.Vad.is_speech
+
+    def capture(self, frame, rate):
+        observed.append(np.frombuffer(frame, dtype=np.int16))
+        return original(self, frame, rate)
+
+    monkeypatch.setattr(webrtcvad.Vad, "is_speech", capture)
+    path = tmp_path / "signal.wav"
+    audio = np.tile([0.25, -0.25], 481)
+    sf.write(path, audio, 16000, subtype=subtype)
+    report = benchmark(path)
+    assert report["frames"] == 2
+    assert report["trailing_samples"] == 2
+    np.testing.assert_allclose(np.concatenate(observed), audio[:960] * 32768, atol=1)
+
+
 def test_energy_reference_flags_shape():
     sr = 16000
     audio = np.zeros(sr * 2, dtype=np.float32)
@@ -289,6 +319,45 @@ def test_ground_truth_manifest_valid():
     assert manifest["n_sample_soft"] >= 50
     for rec in manifest["records"][:3]:
         assert len(rec["flags"]) == rec["n_frames"]
+
+
+@pytest.mark.parametrize("denoise", [False, True])
+@pytest.mark.parametrize("subtype", ["FLOAT", "PCM_16"])
+def test_samples_by_channels_matches_file(tmp_path, denoise, monkeypatch, subtype):
+    signal = np.sin(2 * np.pi * 400 * np.arange(16000) / 16000).astype(np.float32)
+    stereo = np.column_stack((signal * 0.5, signal * -0.25))
+    path = tmp_path / "stereo.wav"
+    if subtype == "PCM_16":
+        stereo = np.rint(stereo * 32768).astype(np.int16)
+    sf.write(path, stereo, 16000, subtype=subtype)
+    expected = VADPipeline().process_file(str(path), frame_duration_ms=10, denoise=denoise)
+    pipeline = VADPipeline()
+    original = pipeline.denoiser.remove_noise_array
+
+    def check_mono(audio):
+        assert audio.ndim == 1
+        return original(audio)
+
+    monkeypatch.setattr(pipeline.denoiser, "remove_noise_array", check_mono)
+    result = pipeline.process_array(stereo, frame_duration_ms=10, denoise=denoise)
+    assert result.frame_complete and result.frames_classified == 100
+    np.testing.assert_allclose(result.clean_audio, expected.clean_audio, atol=1e-6)
+    np.testing.assert_array_equal(result.speech_flags, expected.speech_flags)
+
+
+def test_unsigned_pcm_is_centered_before_downmix():
+    stereo = np.tile(np.array([[128, 128], [0, 0], [255, 255], [0, 128]], dtype=np.uint8), (1200, 1))
+    result = VADPipeline().process_array(stereo, denoise=False)
+    np.testing.assert_allclose(result.clean_audio, np.tile([0, -1, 127 / 128, -0.5], 1200))
+
+
+@pytest.mark.parametrize(("shape", "message"), [
+    ((160, 0), "at least one channel"),
+    ((160, 2, 1), "3 dimensions"),
+])
+def test_invalid_waveform_layout(shape, message):
+    with pytest.raises(ValueError, match=message):
+        VADPipeline().process_array(np.zeros(shape), denoise=False)
 
 
 def test_neural_vad_interface_matches_webrtc_grid():

@@ -63,12 +63,26 @@ class VADPipeline:
         denoise: bool = True,
         hangover: bool = True,
     ) -> VADResult:
-        """Run VAD on an in-memory waveform."""
+        """Run VAD on mono samples or a (samples, channels) waveform."""
+        audio = np.asarray(audio)
+        if audio.ndim not in (1, 2):
+            raise ValueError(f"Expected mono samples or (samples, channels), got {audio.ndim} dimensions")
+        if audio.ndim == 2 and audio.shape[1] == 0:
+            raise ValueError("Expected at least one channel")
+        if audio.dtype.kind == "u":
+            midpoint = float(1 << (np.iinfo(audio.dtype).bits - 1))
+            audio = (audio.astype(np.float32) - midpoint) / midpoint
+        elif audio.dtype.kind == "i":
+            audio = audio.astype(np.float32) / float(-int(np.iinfo(audio.dtype).min))
+        else:
+            audio = audio.astype(np.float32, copy=False)
+        if audio.ndim == 2:
+            audio = audio.mean(axis=1)
         sr = sample_rate or self.sr
         if denoise:
             clean_audio = self.denoiser.remove_noise_array(audio)
         else:
-            clean_audio = np.asarray(audio, dtype=np.float32)
+            clean_audio = audio
 
         frame_len = int(sr * (frame_duration_ms / 1000.0))
         expected_frames = len(clean_audio) // frame_len if frame_len else 0
