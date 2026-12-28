@@ -47,7 +47,7 @@ def run_pytest() -> tuple[bool, str]:
             sys.executable,
             "-m",
             "pytest",
-            str(_HERE / "test_vad_pipeline.py"),
+            str(_HERE),
             "-q",
         ],
         cwd=str(REPO_ROOT),

@@ -32,6 +32,7 @@ class NeuralVADEngine:
         self._onnx_session = None
         self._onnx_model = Path(onnx_model) if onnx_model else None
         self.backend_name = "energy"
+        self.fallback_reason: str | None = None
         self._try_load_onnx()
 
     def _try_load_onnx(self) -> None:
@@ -93,10 +94,17 @@ class NeuralVADEngine:
             n_frames = len(audio) // frame_len if frame_len else 0
             if len(probs) == n_frames:
                 thr = {0: 0.3, 1: 0.4, 2: 0.5, 3: 0.65}[self.aggressiveness]
-                return (probs >= thr).astype(np.int8)
+                flags = (probs >= thr).astype(np.int8)
+                self.backend_name = "onnx"
+                self.fallback_reason = None
+                return flags
+            reason = "frame_count_mismatch"
         except Exception:  # noqa: BLE001
-            pass
-        return self._energy_flags(audio, sample_rate, frame_duration_ms)
+            reason = "inference_error"
+        flags = self._energy_flags(audio, sample_rate, frame_duration_ms)
+        self.backend_name = "energy"
+        self.fallback_reason = reason
+        return flags
 
     def detect_speech_raw(
         self,
