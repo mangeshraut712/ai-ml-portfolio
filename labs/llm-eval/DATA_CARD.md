@@ -16,6 +16,11 @@
 {"id": "qN", "question": "...", "answer": "...", "relevant_doc_ids": ["doc_k", ...]}
 ```
 
+The benchmark needs at least one answerable question. Each QA row needs
+a nonblank ID, question and answer, plus at least one existing FAQ passage.
+Both the report and dashboard check these fields before scoring. This check verifies that IDs exist.
+It cannot establish whether a passage supports the answer.
+
 **Adversarial / unanswerable**
 
 ```json

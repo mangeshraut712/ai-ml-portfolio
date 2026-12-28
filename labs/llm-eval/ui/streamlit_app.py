@@ -40,7 +40,11 @@ else:
 st.subheader("Does reranking help?")
 st.caption("Offline comparison on the checked-in FAQ questions. Both methods start with the same five TF-IDF candidates.")
 k = st.slider("Results scored per question", 1, 5, 3)
-rows = compare(k)
+try:
+    rows = compare(k)
+except ValueError as exc:
+    st.error(f"Cannot compare rankings. {exc}")
+    st.stop()
 if rows:
     for column, metric in zip(st.columns(3), ("Recall", "MRR", "nDCG")):
         baseline = mean(row["baseline"][metric] for row in rows)
