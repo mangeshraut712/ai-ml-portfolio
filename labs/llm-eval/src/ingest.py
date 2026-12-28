@@ -15,10 +15,13 @@ class Document:
 
 
 def load_corpus(corpus_path: Path) -> list[Document]:
-    text = corpus_path.read_text(encoding="utf-8")
+    text = corpus_path.read_text(encoding="utf-8-sig")
     parts = re.split(r"(?m)^# ", text)
     docs: list[Document] = []
     idx = 0
+    # Gold IDs refer to headings. Keep the single-document fallback for plain text.
+    if len(parts) > 1:
+        parts = parts[1:]
     for part in parts:
         part = part.strip()
         if not part:
