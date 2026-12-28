@@ -37,7 +37,8 @@ class KNNClassifier:
         k = min(self.k, len(self.X_))
         preds = []
         for x in X:
-            dist = np.linalg.norm(self.X_ - x, axis=1)
+            # Scale intermediate products to avoid squaring extreme differences.
+            dist = np.hypot.reduce(self.X_ - x, axis=1, initial=0.0)
             nn = np.argsort(dist, kind="stable")[:k]
             vals, counts = np.unique(self.y_[nn], return_counts=True)
             preds.append(vals[np.argmax(counts)])
