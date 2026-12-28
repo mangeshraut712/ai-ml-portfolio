@@ -49,3 +49,25 @@ def test_knn_rejects_nonfinite_query_features(value):
     model = KNNClassifier(k=1).fit([[0, 0], [10, 10]], ["A", "B"])
     with pytest.raises(ValueError, match="finite"):
         model.predict([[0, 0], [10, value]])
+
+
+def test_knn_keeps_training_features_and_labels_when_input_buffers_are_reused():
+    features = np.array([[0.0], [10.0]])
+    labels = np.array([["near"], ["far"]])
+    model = KNNClassifier(k=1).fit(features, labels)
+    features[0, 0] = 20
+    np.testing.assert_array_equal(model.predict([[0.0]]), ["near"])
+    labels[1, 0] = "new"
+    np.testing.assert_array_equal(model.predict([[10.0]]), ["far"])
+
+
+@pytest.mark.parametrize("features, labels", [
+    (np.empty((0, 1)), []),
+    (np.empty((2, 0)), [1, 2]),
+    (np.ones((4, 1)), [[1, 2], [3, 4]]),
+])
+def test_knn_rejects_unusable_refit_before_replacing_neighbors(features, labels):
+    model = KNNClassifier(k=1).fit([[0], [10]], ["A", "B"])
+    with pytest.raises(ValueError):
+        model.fit(features, labels)
+    np.testing.assert_array_equal(model.predict([[0], [10]]), ["A", "B"])

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ._targets import aligned_targets
+
 
 class KNNClassifier:
     def __init__(self, k: int = 5):
@@ -12,16 +14,16 @@ class KNNClassifier:
         self.k = k
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "KNNClassifier":
+        """Store a snapshot of the training rows and their class labels."""
         X = np.asarray(X, dtype=float)
-        y = np.asarray(y).reshape(-1)
         if X.ndim != 2:
             raise ValueError("X must be a 2-dimensional array")
-        if len(X) != len(y):
-            raise ValueError("X and y must contain the same number of rows")
+        if not X.size:
+            raise ValueError("Training requires at least one sample and one feature")
+        y = aligned_targets(y, len(X))
         if not np.all(np.isfinite(X)):
             raise ValueError("X must contain only finite feature values")
-        self.X_ = X
-        self.y_ = y
+        self.X_, self.y_ = X.copy(), y.copy()
         return self
 
     def predict(self, X: np.ndarray) -> np.ndarray:
