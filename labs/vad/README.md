@@ -49,6 +49,10 @@ sample_data/vad_labeled/            # ground_truth.json + synthetic/
 notebooks/vad_evaluation.ipynb
 ```
 
+The benchmark builder accepts a relative or absolute `--out-dir` inside the checkout.
+Relative directories start from the working directory. Paths in `ground_truth.json`
+always start from the repository root.
+
 ## Quick Start
 
 ```bash
