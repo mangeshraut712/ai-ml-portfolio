@@ -31,16 +31,27 @@ class LinearRegression:
             raise ValueError("Training requires at least one sample")
         if y.size != n:
             raise ValueError("X and y must have the same number of samples")
-        self.w_ = np.zeros(Xb.shape[1])
-        for _ in range(self.n_iter):
-            pred = Xb @ self.w_
-            err = pred - y
-            grad = (Xb.T @ err) / n
-            # Do not regularize intercept
-            reg = self.l2 * self.w_
-            if self.fit_intercept:
-                reg[0] = 0.0
-            self.w_ -= self.lr * (grad + reg)
+        if not np.isfinite(Xb).all() or not np.isfinite(y).all():
+            raise ValueError("Training features and targets must be finite")
+
+        # Publish only a completed fit so a failed retry leaves the model usable.
+        weights = np.zeros(Xb.shape[1])
+        try:
+            with np.errstate(over="raise", invalid="raise"):
+                for _ in range(self.n_iter):
+                    pred = Xb @ weights
+                    err = pred - y
+                    grad = (Xb.T @ err) / n
+                    # Do not regularize intercept
+                    reg = self.l2 * weights
+                    if self.fit_intercept:
+                        reg[0] = 0.0
+                    weights -= self.lr * (grad + reg)
+        except FloatingPointError as error:
+            raise FloatingPointError("Linear regression diverged during training") from error
+        if not np.isfinite(weights).all():
+            raise FloatingPointError("Linear regression diverged during training")
+        self.w_ = weights
         return self
 
     def predict(self, X: np.ndarray) -> np.ndarray:
