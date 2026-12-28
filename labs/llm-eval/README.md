@@ -63,9 +63,9 @@ labs/llm-eval/
 
 | Metric | Measures |
 |---|---|
-| Recall@k | Fraction of queries where a relevant doc is in top-k |
+| Recall@k | Mean fraction of each question’s distinct relevant documents found in the first k results |
 | MRR | Mean reciprocal rank of first relevant hit |
-| nDCG@k | Rank-discounted graded relevance |
+| nDCG@k | Rank-discounted gain relative to the ideal ranking. This benchmark uses binary relevance. |
 | Faithfulness | Answer claims supported by retrieved context |
 | Hallucination rate | Non-abstentions on adversarial queries by live or stub mode. Missing groups have no rate. |
 | p50/p95 latency | Measured retrieval, reranking, prompt assembly and generation. Excludes scoring and simulated stub delays. |
@@ -133,3 +133,12 @@ Choose one to five results per question. The comparison recomputes the rankings
 from local FAQ data, independently of the saved report. Both methods use the
 same five candidates and the same cutoff for recall, reciprocal rank and nDCG.
 Clear the filter to inspect every question. No model requests are made.
+
+For example, suppose a question needs documents A and B and its first two
+results are A and C. Recall@2 is 1/2 because B is missing. A hit-rate
+metric would give full credit for finding A. If another question needs
+only D and retrieves it, mean Recall@2 across the two questions is
+(0.5 + 1) / 2 = 0.75. Each question has equal weight.
+
+A repeated result occupies a ranking slot but earns no extra credit.
+A question with no relevant IDs receives zero recall in this implementation.
