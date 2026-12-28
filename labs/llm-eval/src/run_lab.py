@@ -118,6 +118,7 @@ def main() -> int:
     # --- Prompt A/B + faithfulness on gold ---
     prompt_results = {}
     for prompt_name, template in exp["prompts"].items():
+        counts = {"live": 0, "stub": 0}
         scores = []
         faith = []
         latencies = []
@@ -138,9 +139,13 @@ def main() -> int:
                 style="verbose" if prompt_name == "verbose" else "concise",
             )
             latencies.append((time.perf_counter() - query_start) * 1000)
+            counts[gen.mode] += 1
             scores.append(token_f1(gen.answer, item["answer"]))
             faith.append(faithfulness_score(gen.answer, contexts))
+        observed = [mode for mode, n in counts.items() if n]
         prompt_results[prompt_name] = {
+            "mode": observed[0] if len(observed) == 1 else "mixed",
+            "mode_counts": counts,
             "mean_token_f1": sum(scores) / len(scores),
             "mean_faithfulness": sum(faith) / len(faith),
             "p95_latency_ms": percentile(latencies, 95),
@@ -278,8 +283,10 @@ def main() -> int:
         "## Prompt A/B",
     ]
     for name, block in prompt_results.items():
+        counts = block["mode_counts"]
         lines.append(
-            f"- {name}: F1={block['mean_token_f1']:.3f} "
+            f"- {name} ({block['mode']}, live={counts['live']}, stub={counts['stub']}): "
+            f"F1={block['mean_token_f1']:.3f} "
             f"faithfulness={block['mean_faithfulness']:.3f} "
             f"p95={block['p95_latency_ms']:.1f}ms"
         )
