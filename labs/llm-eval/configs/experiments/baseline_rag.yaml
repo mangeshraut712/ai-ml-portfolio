@@ -1,6 +1,4 @@
 name: baseline_rag
-chunk_size: 180
-chunk_overlap: 40
 top_k: 5
 rerank_k: 3
 embedder: tfidf

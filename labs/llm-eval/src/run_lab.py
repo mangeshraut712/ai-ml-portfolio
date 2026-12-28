@@ -60,18 +60,31 @@ def main() -> int:
     # Comparison calls and reports also read the provider metadata.
     models_cfg["providers"]["sarvam"]["default_model"] = sarvam_model
 
+    exp = yaml.safe_load((CONFIG_DIR / "experiments" / "baseline_rag.yaml").read_text())
+    if not isinstance(exp, dict):
+        raise ValueError("baseline_rag.yaml must contain a mapping")
+    for key in ("chunk_size", "chunk_overlap"):
+        if key in exp:
+            raise ValueError(f"Remove {key}: gold IDs require one document per FAQ section")
+    if exp.get("embedder", "tfidf") != "tfidf":
+        raise ValueError("The FAQ benchmark supports only embedder: tfidf")
+
     corpus_path = CORPUS_DIR / "indic_ai_faq.md"
     docs = load_corpus(corpus_path)
+    top_k = exp.get("top_k", 5)
+    rerank_k = exp.get("rerank_k", 3)
+    if (type(top_k) is not int or type(rerank_k) is not int
+            or not 1 <= rerank_k <= top_k <= len(docs)):
+        raise ValueError(
+            f"Expected integer depths 1 <= rerank_k <= top_k <= corpus size ({len(docs)})"
+        )
     retriever = TfidfRetriever(docs)
     reranker = BM25Reranker(docs)
 
     pricing = yaml.safe_load((CONFIG_DIR / "pricing.yaml").read_text())
-    exp = yaml.safe_load((CONFIG_DIR / "experiments" / "baseline_rag.yaml").read_text())
 
     gold = load_jsonl(GOLD_DIR / "qa.jsonl")
     adv = load_jsonl(GOLD_DIR / "adversarial.jsonl")
-    top_k = int(exp.get("top_k", 5))
-    rerank_k = int(exp.get("rerank_k", 3))
 
     # --- Retrieval + rerank ---
     retrieval_rows = []
