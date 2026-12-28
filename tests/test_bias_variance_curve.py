@@ -36,3 +36,17 @@ def test_an_empty_degree_list_is_an_empty_sweep():
 
 def test_default_sweep():
     assert [r["degree"] for r in bias_variance_curve()] == [1, 2, 3, 5, 8, 12]
+
+
+def test_integer_measurements_are_promoted_before_taking_powers():
+    for dtype, values in [(np.uint8, [16, 32, 64]), (np.int16, [-512, 256, 0])]:
+        X = np.array(values, dtype=dtype)[:, None]
+        expected = [[v, v**2, v**3] for v in values]
+        np.testing.assert_array_equal(poly_features(X, 3), expected)
+        np.testing.assert_array_equal(X[:, 0], values)
+
+
+def test_half_precision_features_do_not_overflow_before_promotion():
+    X = np.array([[300], [-300]], dtype=np.float16)
+    with np.errstate(over="raise"):
+        np.testing.assert_array_equal(poly_features(X, 2), [[300, 90000], [-300, 90000]])
