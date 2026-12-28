@@ -102,6 +102,8 @@ def segments_to_flags(
     # int() can drop the first overlapping frame on the other side).
     eps = 1e-9
     for start, end in segments:
+        if end <= start or end <= 0 or start >= n_frames * frame_sec:
+            continue
         i0 = max(0, int(np.floor(start / frame_sec + eps)))
         i1 = min(n_frames, int(np.ceil(end / frame_sec - eps)))
         flags[i0:i1] = 1

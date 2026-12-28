@@ -123,10 +123,10 @@ Spectral-gate denoiser → WebRTC GMM (aggressiveness 2) → hangover. No extern
 
 | Metric | Measured |
 |---|---:|
-| Exact clean mean F1 | **0.9538** |
-| Exact noisy mean F1 | **0.7739** |
-| Soft mean F1 | **0.8135** |
-| Steady p95 whole-file processing time | **~19 ms** (recorded; first file excluded) |
+| Exact clean mean F1 | **0.952** |
+| Exact noisy mean F1 | **0.8334** |
+| Soft mean F1 | **0.8311** |
+| Steady p95 whole-file processing time | **22.13 ms** (recorded; first file excluded) |
 | sample_001 frames | **258/258** |
 
 The pipeline classifies 30 ms frames. The acceptance script times each complete WAV file; it does not measure streaming or per-frame latency. See the [model card](labs/vad/MODEL_CARD.md#evaluation) for scope and limitations.

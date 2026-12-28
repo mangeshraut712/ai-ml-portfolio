@@ -28,6 +28,26 @@ from postprocess import apply_hangover, segments_to_flags  # noqa: E402
 from vad_engine import WebRTCVADEngine  # noqa: E402
 
 
+def test_prior_recording_does_not_change_silence(tmp_path, monkeypatch, capsys):
+    import evaluate_dataset
+
+    def report():
+        monkeypatch.setattr(sys, "argv", [
+            "evaluate_dataset", "--audio-dir", str(tmp_path), "--no-denoise", "--json"
+        ])
+        assert evaluate_dataset.main() == 0
+        rows = json.loads(capsys.readouterr().out)["files"]
+        return next(row for row in rows if row["file"] == "b.wav")
+
+    sf.write(tmp_path / "b.wav", np.zeros(16000), 16000)
+    isolated = report()
+    burst = np.random.default_rng(7).uniform(-0.7, 0.7, 16000)
+    sf.write(tmp_path / "a.wav", burst, 16000)
+    paired = report()
+    assert paired["speech_percentage"] == isolated["speech_percentage"] == 0
+    assert paired["segments"] == isolated["segments"]
+
+
 @pytest.mark.skipif(not SAMPLE.exists(), reason="Run make fetch-vad-samples first")
 def test_pipeline_detects_speech_on_sample():
     result = VADPipeline(aggressiveness=2).process_file(str(SAMPLE))
@@ -118,6 +138,17 @@ def test_vad_on_synthetic_tone_plus_silence(tmp_path: Path):
 
     flags = WebRTCVADEngine(aggressiveness=1).detect_speech(clean, sr)
     assert flags.sum() > 0
+
+
+@pytest.mark.parametrize("interval", [(-0.09, -0.03), (0.04, 0.04), (0.05, 0.04), (0.15, 0.2)])
+def test_empty_intersections_do_not_mark_frames(interval):
+    flags = segments_to_flags([interval], n_frames=5, frame_duration_ms=30)
+    assert not flags.any()
+
+
+def test_partial_intersections_keep_only_overlapping_frames():
+    segments = [(-0.03, 0.03), (0.04, 0.04), (0.14, 0.21)]
+    np.testing.assert_array_equal(segments_to_flags(segments, 5), [1, 0, 0, 0, 1])
 
 
 def test_hangover_fills_short_gaps():
