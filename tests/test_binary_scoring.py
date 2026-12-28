@@ -73,8 +73,10 @@ def test_brier_requires_probabilities(invalid):
         brier_score([0, 1], [invalid, 1.0])
 
 
-@pytest.mark.parametrize("edge", [0.3, 0.6, 0.7])
-def test_ece_assigns_decimal_edges_to_the_upper_bin(edge):
+@pytest.mark.parametrize(("n_bins", "index"), [(3, 1), (10, 3), (10, 6), (10, 7), (20, 17)])
+def test_ece_assigns_decimal_edges_to_the_upper_bin(n_bins, index):
+    edge = index / n_bins
     lower = np.nextafter(edge, 0.0)
-    assert expected_calibration_error([0, 1], [lower, edge]) == pytest.approx(0.5)
-    assert expected_calibration_error([0, 1], [lower, lower]) == pytest.approx(abs(0.5 - lower))
+    upper = np.nextafter(edge, 1.0)
+    assert expected_calibration_error([0, 1], [lower, edge], n_bins) == pytest.approx(0.5)
+    assert expected_calibration_error([0, 1], [edge, upper], n_bins) == pytest.approx(abs(0.5 - edge))
