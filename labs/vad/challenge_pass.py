@@ -121,11 +121,37 @@ def batch_sanity(pipeline: VADPipeline) -> dict:
     }
 
 
+def _finish_checks(checks: list[dict], *, skip_pytest: bool) -> str:
+    status = "FULL_PASS" if all(check["pass"] for check in checks) else "FAIL"
+    if not GATES["require_pytest"]:
+        return status
+
+    if skip_pytest:
+        ok, summary = False, "skipped (--skip-pytest)"
+    else:
+        ok, summary = run_pytest()
+    checks.append(
+        {
+            "name": "pytest",
+            "value": summary,
+            "threshold": "exit 0",
+            "op": "==",
+            "pass": ok,
+        }
+    )
+    if skip_pytest and status == "FULL_PASS":
+        return "INCOMPLETE"
+    return status if ok else "FAIL"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--aggressiveness", type=int, default=2, choices=[0, 1, 2, 3])
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--skip-pytest", action="store_true")
+    parser.add_argument(
+        "--skip-pytest", action="store_true",
+        help="Run diagnostics only. Skipping required tests prevents FULL_PASS.",
+    )
     args = parser.parse_args()
 
     checks: list[dict] = []
@@ -138,7 +164,12 @@ def main() -> int:
         evaluate_record(pipeline, rec, hangover=True) for rec in manifest["records"]
     ]
     exact = summarize(labeled_rows, "exact")
+    # Compare raw scores to the gates. Display rounding can turn a miss into a pass.
     soft = summarize(labeled_rows, "energy_reference")
+    if soft:
+        soft["mean_f1"] = float(np.mean([
+            row["f1"] for row in labeled_rows if row["label_type"] == "energy_reference"
+        ]))
     exact_clean_rows = [
         r
         for r, rec in zip(labeled_rows, manifest["records"])
@@ -152,17 +183,17 @@ def main() -> int:
     exact_clean = {
         "n": len(exact_clean_rows),
         "mean_f1": (
-            round(float(np.mean([r["f1"] for r in exact_clean_rows])), 4)
+            float(np.mean([r["f1"] for r in exact_clean_rows]))
             if exact_clean_rows
             else 0.0
         ),
         "mean_accuracy": (
-            round(float(np.mean([r["accuracy"] for r in exact_clean_rows])), 4)
+            float(np.mean([r["accuracy"] for r in exact_clean_rows]))
             if exact_clean_rows
             else 0.0
         ),
         "min_f1": (
-            round(float(np.min([r["f1"] for r in exact_clean_rows])), 4)
+            float(np.min([r["f1"] for r in exact_clean_rows]))
             if exact_clean_rows
             else 0.0
         ),
@@ -170,17 +201,17 @@ def main() -> int:
     exact_noisy = {
         "n": len(exact_noisy_rows),
         "mean_f1": (
-            round(float(np.mean([r["f1"] for r in exact_noisy_rows])), 4)
+            float(np.mean([r["f1"] for r in exact_noisy_rows]))
             if exact_noisy_rows
             else 0.0
         ),
         "mean_accuracy": (
-            round(float(np.mean([r["accuracy"] for r in exact_noisy_rows])), 4)
+            float(np.mean([r["accuracy"] for r in exact_noisy_rows]))
             if exact_noisy_rows
             else 0.0
         ),
         "min_f1": (
-            round(float(np.min([r["f1"] for r in exact_noisy_rows])), 4)
+            float(np.min([r["f1"] for r in exact_noisy_rows]))
             if exact_noisy_rows
             else 0.0
         ),
@@ -299,22 +330,9 @@ def main() -> int:
             }
         )
 
-    # 3) Pytest
-    if GATES["require_pytest"] and not args.skip_pytest:
-        pytest_ok, pytest_tail = run_pytest()
-        checks.append(
-            {
-                "name": "pytest",
-                "value": pytest_tail,
-                "threshold": "exit 0",
-                "op": "==",
-                "pass": pytest_ok,
-            }
-        )
-
-    passed = all(c["pass"] for c in checks)
+    status = _finish_checks(checks, skip_pytest=args.skip_pytest)
     report = {
-        "status": "FULL_PASS" if passed else "FAIL",
+        "status": status,
         "challenge_goal": (
             "Build VAD from scratch (no external APIs), prove accuracy with "
             "labeled F1, code quality, latency awareness, and defendable trade-offs."
@@ -345,6 +363,8 @@ def main() -> int:
         print("=" * 60)
         for c in checks:
             mark = "PASS" if c["pass"] else "FAIL"
+            if c["name"] == "pytest" and args.skip_pytest:
+                mark = "SKIP"
             print(f"  [{mark}] {c['name']}: {c['value']} ({c['op']} {c['threshold']})")
         print("-" * 60)
         print("Exact labels:", exact)
@@ -358,7 +378,7 @@ def main() -> int:
             )
         print("=" * 60)
 
-    return 0 if passed else 1
+    return 0 if status == "FULL_PASS" else 1
 
 
 if __name__ == "__main__":
