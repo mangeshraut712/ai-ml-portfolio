@@ -122,6 +122,7 @@ def main() -> int:
         faith = []
         latencies = []
         for item in gold:
+            query_start = time.perf_counter()
             hits = retriever.search(item["question"], top_k=top_k)
             reranked = reranker.rerank(item["question"], hits, top_k=rerank_k)
             contexts = [h.text for h in reranked]
@@ -136,9 +137,9 @@ def main() -> int:
                 contexts=contexts,
                 style="verbose" if prompt_name == "verbose" else "concise",
             )
+            latencies.append((time.perf_counter() - query_start) * 1000)
             scores.append(token_f1(gen.answer, item["answer"]))
             faith.append(faithfulness_score(gen.answer, contexts))
-            latencies.append(gen.latency_ms)
         prompt_results[prompt_name] = {
             "mean_token_f1": sum(scores) / len(scores),
             "mean_faithfulness": sum(faith) / len(faith),
@@ -146,7 +147,7 @@ def main() -> int:
         }
 
     # --- Hallucination on adversarial ---
-    hallu = []
+    hallu = {"live": [], "stub": []}
     for item in adv:
         hits = retriever.search(item["question"], top_k=top_k)
         reranked = reranker.rerank(item["question"], hits, top_k=rerank_k)
@@ -163,8 +164,12 @@ def main() -> int:
             contexts=contexts,
             unanswerable=True,
         )
-        hallu.append(hallucination_on_unanswerable(gen.answer))
-    hallucination_rate = sum(1 for h in hallu if h) / max(len(hallu), 1)
+        hallu[gen.mode].append(hallucination_on_unanswerable(gen.answer))
+    by_mode = {
+        mode: {"n": len(flags), "rate": sum(flags) / len(flags) if flags else None}
+        for mode, flags in hallu.items()
+    }
+    hallucination_rate = sum(map(sum, hallu.values())) / len(adv) if adv else None
 
     # --- Model comparison (stubbed providers) ---
     comparison = []
@@ -178,6 +183,7 @@ def main() -> int:
         out_tok = 0
         t_batch = time.perf_counter()
         for item in gold:
+            query_start = time.perf_counter()
             hits = retriever.search(item["question"], top_k=top_k)
             reranked = reranker.rerank(item["question"], hits, top_k=rerank_k)
             contexts = [h.text for h in reranked]
@@ -192,7 +198,7 @@ def main() -> int:
                 contexts=contexts,
                 style=meta.get("stub_style", "concise"),
             )
-            latencies.append(gen.latency_ms)
+            latencies.append((time.perf_counter() - query_start) * 1000)
             faith_scores.append(faithfulness_score(gen.answer, contexts))
             f1_scores.append(token_f1(gen.answer, item["answer"]))
             modes.append(gen.mode)
@@ -223,6 +229,10 @@ def main() -> int:
             }
         )
 
+    latency_note = (
+        "Query latency measures retrieval through generation, including reranking "
+        "and prompt construction. It excludes scoring and simulated stub delays."
+    )
     report = {
         "corpus_docs": len(docs),
         "gold_n": len(gold),
@@ -231,8 +241,10 @@ def main() -> int:
         "rerank": rerank_summary,
         "prompt_ab": prompt_results,
         "hallucination_rate_adversarial": hallucination_rate,
+        "adversarial_by_mode": by_mode,
         "model_comparison": comparison,
         "notes": [
+            latency_note,
             "Offline stubs by default; set EVAL_LIVE=1 with provider API keys for live calls.",
             "TF-IDF is the local embedding baseline; swap for OpenAI/Sarvam embeddings later.",
             "BM25 fusion reranks first-stage hits.",
@@ -261,6 +273,8 @@ def main() -> int:
         f"- MRR: {rerank_summary['mrr']:.3f}",
         f"- nDCG@{rerank_k}: {rerank_summary['ndcg_at_k']:.3f}",
         "",
+        latency_note,
+        "",
         "## Prompt A/B",
     ]
     for name, block in prompt_results.items():
@@ -271,7 +285,12 @@ def main() -> int:
         )
     lines += [
         "",
-        f"## Hallucination rate (adversarial): {hallucination_rate:.3f}",
+        "## Hallucination rate (adversarial)",
+    ]
+    for mode, stats in by_mode.items():
+        rate = f"{stats['rate']:.3f}" if stats["n"] else "unavailable"
+        lines.append(f"- {mode} (n={stats['n']}): {rate}")
+    lines += [
         "",
         "## Model comparison",
         "",

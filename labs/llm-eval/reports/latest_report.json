@@ -18,26 +18,36 @@
   },
   "prompt_ab": {
     "concise": {
-      "mean_token_f1": 0.3405334982516972,
-      "mean_faithfulness": 0.8496507659007658,
-      "p95_latency_ms": 14.023346176021732
+      "mean_token_f1": 0.34053349825169715,
+      "mean_faithfulness": 0.849650765900766,
+      "p95_latency_ms": 0.999101817433256
     },
     "verbose": {
-      "mean_token_f1": 0.3305831014263004,
-      "mean_faithfulness": 0.8242340992340992,
-      "p95_latency_ms": 14.017852734890766
+      "mean_token_f1": 0.3305831014263003,
+      "mean_faithfulness": 0.8242340992340994,
+      "p95_latency_ms": 1.2410214447299939
     }
   },
   "hallucination_rate_adversarial": 0.0,
+  "adversarial_by_mode": {
+    "live": {
+      "n": 0,
+      "rate": null
+    },
+    "stub": {
+      "n": 15,
+      "rate": 0.0
+    }
+  },
   "model_comparison": [
     {
       "provider": "openai",
       "model": "gpt-4o-mini",
       "mean_token_f1": 0.3515,
       "mean_faithfulness": 0.8609,
-      "p50_latency_ms": 12.01,
-      "p95_latency_ms": 12.01,
-      "batch_wall_ms": 19.22,
+      "p50_latency_ms": 0.63,
+      "p95_latency_ms": 1.01,
+      "batch_wall_ms": 31.37,
       "est_cost_usd_for_gold_set": 0.000851,
       "est_cost_usd_per_1k_queries": 0.0213,
       "mode": "stub"
@@ -47,9 +57,9 @@
       "model": "claude-3-5-haiku-latest",
       "mean_token_f1": 0.345,
       "mean_faithfulness": 0.8172,
-      "p50_latency_ms": 18.01,
-      "p95_latency_ms": 18.01,
-      "batch_wall_ms": 18.49,
+      "p50_latency_ms": 0.66,
+      "p95_latency_ms": 1.37,
+      "batch_wall_ms": 35.59,
       "est_cost_usd_for_gold_set": 0.004867,
       "est_cost_usd_per_1k_queries": 0.1217,
       "mode": "stub"
@@ -59,9 +69,9 @@
       "model": "gemini-2.0-flash",
       "mean_token_f1": 0.3515,
       "mean_faithfulness": 0.8609,
-      "p50_latency_ms": 10.01,
-      "p95_latency_ms": 10.01,
-      "batch_wall_ms": 18.53,
+      "p50_latency_ms": 0.58,
+      "p95_latency_ms": 0.6,
+      "batch_wall_ms": 25.29,
       "est_cost_usd_for_gold_set": 0.000567,
       "est_cost_usd_per_1k_queries": 0.0142,
       "mode": "stub"
@@ -71,9 +81,9 @@
       "model": "qwen-plus",
       "mean_token_f1": 0.345,
       "mean_faithfulness": 0.8172,
-      "p50_latency_ms": 15.01,
-      "p95_latency_ms": 15.01,
-      "batch_wall_ms": 19.35,
+      "p50_latency_ms": 0.58,
+      "p95_latency_ms": 0.59,
+      "batch_wall_ms": 25.23,
       "est_cost_usd_for_gold_set": 0.002122,
       "est_cost_usd_per_1k_queries": 0.0531,
       "mode": "stub"
@@ -83,9 +93,9 @@
       "model": "gemma-2-9b-it",
       "mean_token_f1": 0.3515,
       "mean_faithfulness": 0.8609,
-      "p50_latency_ms": 8.01,
-      "p95_latency_ms": 8.01,
-      "batch_wall_ms": 19.44,
+      "p50_latency_ms": 0.62,
+      "p95_latency_ms": 1.92,
+      "batch_wall_ms": 39.35,
       "est_cost_usd_for_gold_set": 0.0,
       "est_cost_usd_per_1k_queries": 0.0,
       "mode": "stub"
@@ -95,9 +105,9 @@
       "model": "deepseek-chat",
       "mean_token_f1": 0.3372,
       "mean_faithfulness": 0.7934,
-      "p50_latency_ms": 11.01,
-      "p95_latency_ms": 11.02,
-      "batch_wall_ms": 19.84,
+      "p50_latency_ms": 0.65,
+      "p95_latency_ms": 1.13,
+      "batch_wall_ms": 31.63,
       "est_cost_usd_for_gold_set": 0.000688,
       "est_cost_usd_per_1k_queries": 0.0172,
       "mode": "stub"
@@ -107,15 +117,16 @@
       "model": "sarvam-m",
       "mean_token_f1": 0.3405,
       "mean_faithfulness": 0.8497,
-      "p50_latency_ms": 14.01,
-      "p95_latency_ms": 14.01,
-      "batch_wall_ms": 19.1,
+      "p50_latency_ms": 0.62,
+      "p95_latency_ms": 1.0,
+      "batch_wall_ms": 29.85,
       "est_cost_usd_for_gold_set": 0.002662,
       "est_cost_usd_per_1k_queries": 0.0665,
       "mode": "stub"
     }
   ],
   "notes": [
+    "Query latency measures retrieval through generation, including reranking and prompt construction. It excludes scoring and simulated stub delays.",
     "Offline stubs by default; set EVAL_LIVE=1 with provider API keys for live calls.",
     "TF-IDF is the local embedding baseline; swap for OpenAI/Sarvam embeddings later.",
     "BM25 fusion reranks first-stage hits."

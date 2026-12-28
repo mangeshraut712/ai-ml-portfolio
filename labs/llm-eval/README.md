@@ -67,8 +67,8 @@ labs/llm-eval/
 | MRR | Mean reciprocal rank of first relevant hit |
 | nDCG@k | Rank-discounted graded relevance |
 | Faithfulness | Answer claims supported by retrieved context |
-| Hallucination rate | Answers invented on unanswerable / adversarial queries |
-| p50/p95 latency | End-to-end retrieve+generate wall time |
+| Hallucination rate | Non-abstentions on adversarial queries by live or stub mode. Missing groups have no rate. |
+| p50/p95 latency | Measured retrieval, reranking, prompt assembly and generation. Excludes scoring and simulated stub delays. |
 | $/1k queries | Token pricing × usage |
 
 ## Model comparison matrix
