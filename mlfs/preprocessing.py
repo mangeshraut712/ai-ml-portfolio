@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ._features import check_width
+
 
 class StandardScaler:
     def fit(self, X: np.ndarray) -> "StandardScaler":
@@ -27,7 +29,9 @@ class StandardScaler:
         return self
 
     def transform(self, X: np.ndarray) -> np.ndarray:
-        scaled = np.ldexp(np.asarray(X, dtype=float), -self._exponent)
+        X = np.asarray(X, dtype=float)
+        check_width(X, self.mean_.size, flat_batch=self.mean_.size == 1)
+        scaled = np.ldexp(X, -self._exponent)
         return (scaled - self._center - self._correction) / self._spread
 
     def fit_transform(self, X: np.ndarray) -> np.ndarray:
@@ -44,7 +48,9 @@ class MinMaxScaler:
         return self
 
     def transform(self, X: np.ndarray) -> np.ndarray:
-        return (np.asarray(X, dtype=float) - self.min_) / self.range_
+        X = np.asarray(X, dtype=float)
+        check_width(X, self.min_.size, flat_batch=self.min_.size == 1)
+        return (X - self.min_) / self.range_
 
     def fit_transform(self, X: np.ndarray) -> np.ndarray:
         return self.fit(X).transform(X)
