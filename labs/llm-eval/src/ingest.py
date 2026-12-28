@@ -53,5 +53,9 @@ def load_qa(path: Path, docs: list[Document]) -> list[dict]:
                 f"{path.name}:{number} {item.get('id', '?')} requires nonempty "
                 "relevant_doc_ids pointing to existing FAQ passages"
             )
+        for field in ("id", "question", "answer"):
+            value = item.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{path.name}:{number} requires nonempty text for {field}")
         rows.append(item)
     return rows

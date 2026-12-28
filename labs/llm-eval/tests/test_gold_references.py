@@ -48,3 +48,16 @@ def test_dashboard_explains_missing_reference(tmp_path, monkeypatch):
     assert not app.exception
     assert "missing" in app.error[0].value
     assert "relevant_doc_ids" in app.error[0].value
+
+
+@pytest.mark.parametrize("field,value", [("answer", None), ("question", "  "), ("id", "")])
+def test_invalid_qa_text_is_rejected_before_generation(tmp_path, monkeypatch, field, value):
+    row = {"id": "q1", "question": "What is Bulbul?", "answer": "TTS", "relevant_doc_ids": ["doc_1"]}
+    row[field] = value
+    (tmp_path / "qa.jsonl").write_text(json.dumps(row))
+    (tmp_path / "adversarial.jsonl").write_text("")
+    monkeypatch.setattr(run_lab, "GOLD_DIR", tmp_path)
+    monkeypatch.setattr(run_lab, "REPORT_DIR", tmp_path)
+    monkeypatch.setattr(run_lab, "generate_answer", lambda **kw: pytest.fail("generation attempted"))
+    with pytest.raises(ValueError, match=f"qa.jsonl:1.*{field}"):
+        run_lab.main()
