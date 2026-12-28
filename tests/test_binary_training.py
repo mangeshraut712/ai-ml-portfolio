@@ -39,9 +39,12 @@ def test_invalid_binary_targets_do_not_replace_a_fitted_model(classifier, bad):
     np.testing.assert_array_equal(model.predict(X), Y)
 
 
-@pytest.mark.parametrize("classifier", [LogisticRegression(fit_intercept=False), GradientBoostingBinary()])
-def test_failed_vector_refit_preserves_class_mapping(classifier):
+@pytest.mark.parametrize("classifier", [
+    LogisticRegression(), LogisticRegression(fit_intercept=False), GradientBoostingBinary(),
+])
+@pytest.mark.parametrize("invalid", [X.ravel(), np.asarray(1.0)])
+def test_failed_refit_preserves_class_mapping(classifier, invalid):
     model = classifier.fit(X, Y)
     with pytest.raises(ValueError, match="two-dimensional"):
-        model.fit(X.ravel(), Y + 10)
+        model.fit(invalid, Y + 10)
     np.testing.assert_array_equal(model.predict(X), Y)

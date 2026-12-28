@@ -37,9 +37,10 @@ class LogisticRegression:
 
         Predictions retain the original labels. The larger label is positive.
         """
-        Xb = self._add_intercept(np.asarray(X, dtype=float))
-        if Xb.ndim != 2:
+        X = np.asarray(X, dtype=float)
+        if X.ndim != 2:
             raise ValueError("Expected a two-dimensional feature matrix")
+        Xb = self._add_intercept(X)
         self.classes_, y = encode_binary_targets(y, len(Xb))
         self.w_ = np.zeros(Xb.shape[1])
         n = len(Xb)
