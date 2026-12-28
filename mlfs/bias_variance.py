@@ -15,11 +15,21 @@ def make_toy_regression(n: int = 40, seed: int = 0) -> tuple[np.ndarray, np.ndar
 
 
 def poly_features(X: np.ndarray, degree: int) -> np.ndarray:
-    if degree < 1:
+    """Stack powers by degree, treating a vector as one feature per sample."""
+    if (
+        isinstance(degree, (bool, np.timedelta64))
+        or not isinstance(degree, (int, np.integer))
+        or degree < 1
+    ):
         raise ValueError(f"degree must be a positive integer, got {degree}")
     # Widen before taking powers so integer and half-precision columns do not overflow.
-    X = np.asarray(X, dtype=np.result_type(X, np.float64))
-    cols = [X**d for d in range(1, degree + 1)]
+    X = np.asarray(X)
+    if X.ndim == 1:
+        X = X[:, None]
+    elif X.ndim != 2:
+        raise ValueError("X must be a vector or a sample-by-feature matrix")
+    X = X.astype(np.result_type(X.dtype, np.float64), copy=False)
+    cols = [X**d for d in range(1, int(degree) + 1)]
     return np.hstack(cols)
 
 
