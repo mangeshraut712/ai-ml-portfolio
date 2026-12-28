@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -11,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 from eval_metrics.faithfulness import faithfulness_score, hallucination_on_unanswerable
 from eval_metrics.retrieval import mrr, ndcg_at_k, recall_at_k
 from ingest import load_corpus
-from paths import CORPUS_DIR
+from paths import CORPUS_DIR, GOLD_DIR
 from retrieve import TfidfRetriever
 
 
@@ -53,3 +54,17 @@ def test_headingless_corpus_keeps_single_document(tmp_path):
     path.write_text("Title\nBody", encoding="utf-8")
     doc, = load_corpus(path)
     assert (doc.doc_id, doc.title, doc.text) == ("doc_0", "Title", "Title. Body")
+
+
+def test_ndcg_answers_are_supported_by_their_cited_faq_passage():
+    docs = {d.doc_id: d.text.lower() for d in load_corpus(CORPUS_DIR / "indic_ai_faq.md")}
+    gold = (GOLD_DIR / "qa.jsonl").read_text(encoding="utf-8").splitlines()
+    rows = {row["id"]: row for row in map(json.loads, filter(str.strip, gold))}
+    for key in ("q5", "q15"):
+        evidence = " ".join(docs[doc_id] for doc_id in rows[key]["relevant_doc_ids"])
+        assert "ndcg" in evidence
+        if key == "q5":
+            assert "recall@k" in evidence and "mrr" in evidence
+        else:
+            assert "graded relevance" in evidence
+            assert "rank" in evidence and "discount" in evidence

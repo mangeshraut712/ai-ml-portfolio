@@ -12,7 +12,7 @@ Saaras is Sarvam's speech-to-text offering. It targets low-latency transcription
 Indian NLP faces code-mixing, dialect variation, and script diversity. Evaluation should report per-language metrics rather than a single English-centric score.
 
 # RAG Best Practices
-Retrieval-Augmented Generation grounds answers in documents. Measure Recall@k and MRR for retrieval, then faithfulness of generated answers to retrieved context. Prefer saying I don't know when evidence is missing.
+Retrieval-Augmented Generation grounds answers in documents. Measure retrieval quality with Recall@k, MRR and nDCG. Normalized discounted cumulative gain (nDCG) measures graded relevance by discounting documents at lower ranks and comparing the score with an ideal ranking. Check the faithfulness of generated answers against the retrieved context. Prefer saying I don't know when evidence is missing.
 
 # Embedding Models
 Dense embeddings map text to vectors for semantic search. Benchmark embedding models with retrieval metrics on a fixed gold query set. Cosine similarity is the common scoring function.
