@@ -69,7 +69,11 @@ def stub_answer(
         return "Bulbul is Sarvam's text-to-speech family using latent space decomposition for content vs speaker/style."
     if "saaras" in q:
         return "Saaras is Sarvam's speech-to-text offering targeting low-latency Indic transcription."
-    if "800" in blob or ("latency" in q and ("stt" in q or "interactive" in q or "speech" in q)):
+    if (
+        "latency" in q
+        and ("stt" in q or "speech" in q)
+        and re.search(r"(?<![\w.,])800\s*ms\b", blob)
+    ):
         return "Interactive STT systems often target p95 latency under 800ms."
     if "recall" in q or "mrr" in q or "ndcg" in q:
         return "Retrieval quality is measured with Recall@k and MRR, plus nDCG."
