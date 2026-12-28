@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ._features import check_width
+
 
 class PCA:
     def __init__(self, n_components: int = 2):
@@ -28,7 +30,9 @@ class PCA:
         return self
 
     def transform(self, X: np.ndarray) -> np.ndarray:
-        Xc = np.asarray(X, dtype=float) - self.mean_
+        X = np.asarray(X, dtype=float)
+        check_width(X, self.mean_.size)
+        Xc = X - self.mean_
         return Xc @ self.components_.T
 
     def fit_transform(self, X: np.ndarray) -> np.ndarray:

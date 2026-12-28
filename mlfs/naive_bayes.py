@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ._features import check_width
+
 
 class GaussianNB:
     def fit(self, X: np.ndarray, y: np.ndarray) -> "GaussianNB":
@@ -67,6 +69,7 @@ class GaussianNB:
         X = np.asarray(X, dtype=float)
         if not np.isfinite(X).all():
             raise ValueError("GaussianNB requires finite features")
+        check_width(X, self._shared.size, flat_batch=True)
         preds = []
         for x in X:
             best_c, best_score = None, -np.inf
