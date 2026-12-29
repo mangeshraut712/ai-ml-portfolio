@@ -36,3 +36,19 @@ def test_cross_val_score_keeps_aligned_samples_across_folds():
         cross_val_score(EchoFeatureClassifier, X, y, n_splits=3),
         np.ones(3),
     )
+
+
+def test_cross_val_score_uses_empty_error_recorder_instead_of_accuracy():
+    class ErrorRecorder(list):
+        def __call__(self, actual, predicted):
+            error = np.mean(actual != predicted)
+            self.append(error)
+            return error
+
+    y = np.arange(6)
+    recorder = ErrorRecorder()
+    scores = cross_val_score(
+        EchoFeatureClassifier, y[:, None], y, n_splits=3, scoring=recorder
+    )
+    np.testing.assert_array_equal(scores, np.zeros(3))
+    np.testing.assert_array_equal(recorder, scores)

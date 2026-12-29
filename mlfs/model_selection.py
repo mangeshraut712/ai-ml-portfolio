@@ -39,7 +39,8 @@ def cross_val_score(
             f"X and y must have the same number of samples, got {n_samples} and {n_targets}"
         )
 
-    scoring = scoring or accuracy
+    if scoring is None:
+        scoring = accuracy
     scores = []
     for train_idx, test_idx in kfold_indices(n_samples, n_splits=n_splits):
         model = model_factory()
