@@ -39,7 +39,7 @@ def load_qa(path: Path, docs: list[Document]) -> list[dict]:
     """Validate answerable questions against this run's corpus before scoring."""
     known = {doc.doc_id for doc in docs}
     rows = []
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
         if not line.strip():
             continue
         item = json.loads(line)

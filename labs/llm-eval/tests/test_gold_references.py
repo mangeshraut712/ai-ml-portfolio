@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from ingest import Document, load_qa
 import compare_rankings
 import run_lab
 
@@ -61,3 +62,11 @@ def test_invalid_qa_text_is_rejected_before_generation(tmp_path, monkeypatch, fi
     monkeypatch.setattr(run_lab, "generate_answer", lambda **kw: pytest.fail("generation attempted"))
     with pytest.raises(ValueError, match=f"qa.jsonl:1.*{field}"):
         run_lab.main()
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_answer_file_accepts_optional_utf8_bom(tmp_path, encoding):
+    path = tmp_path / "qa.jsonl"
+    row = {"id": "q1", "question": "Café?", "answer": "Yes", "relevant_doc_ids": ["doc_1"]}
+    path.write_text(json.dumps(row, ensure_ascii=False), encoding=encoding)
+    assert load_qa(path, [Document("doc_1", "Title", "Text")]) == [row]
