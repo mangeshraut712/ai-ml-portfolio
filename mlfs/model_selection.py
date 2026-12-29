@@ -30,7 +30,10 @@ def cross_val_score(
     n_splits: int = 5,
     scoring: Callable[[np.ndarray, np.ndarray], float] | None = None,
 ) -> np.ndarray:
-    """Fit and score one model per fold on aligned feature and target samples."""
+    """Fit and score one model per fold on aligned feature and target samples.
+
+    Only None selects accuracy. A custom scorer is called as scoring(y_true, y_pred).
+    """
     from .metrics import accuracy
 
     n_samples, n_targets = len(X), len(y)
@@ -41,6 +44,8 @@ def cross_val_score(
 
     if scoring is None:
         scoring = accuracy
+    elif not callable(scoring):
+        raise TypeError("scoring must be callable or None")
     scores = []
     for train_idx, test_idx in kfold_indices(n_samples, n_splits=n_splits):
         model = model_factory()
