@@ -62,9 +62,9 @@ def test_ndcg_answers_are_supported_by_their_cited_faq_passage():
     rows = {row["id"]: row for row in map(json.loads, filter(str.strip, gold))}
     for key in ("q5", "q15"):
         evidence = " ".join(docs[doc_id] for doc_id in rows[key]["relevant_doc_ids"])
+        answer = rows[key]["answer"].lower()
         assert "ndcg" in evidence
-        if key == "q5":
-            assert "recall@k" in evidence and "mrr" in evidence
-        else:
-            assert "graded relevance" in evidence
-            assert "rank" in evidence and "discount" in evidence
+        terms = ("recall@k", "mrr", "ndcg") if key == "q5" else ("graded relevance", "rank", "discount")
+        for term in terms:
+            assert term in answer, f"{key} answer lacks {term!r}"
+            assert term in evidence, f"{key} citation lacks {term!r}"
